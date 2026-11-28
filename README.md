@@ -38,7 +38,7 @@ Privacy is not a privilege conferred by an intermediary. NULLADIT seeks to make 
 | [PELAVIUM](https://github.com/apesoft-official/nulladit-pelavium) | Experimental privacy research, not deployed |
 
 
-See [AURORA-COVENANT.md](AURORA-COVENANT.md) for the research-only registry proposal and production gates.
+See [AURORA-COVENANT.md](AURORA-COVENANT.md) for the Aurora graph-root deployment report and the Aurora Covenant child verification status. The root receipt is reported; the listed child address remains unreconciled against mainnet bytecode and source.
 
 Developed by **Apesoft Canada** · **Inviolable Conversations**
 
@@ -49,7 +49,7 @@ Developed by **Apesoft Canada** · **Inviolable Conversations**
 
 ## Constitutional accountability
 
-[VESTIGIUM](VESTIGIUM.md) is a proposed accountability protocol for privacy-preserving delivery evidence. Its research contract stores opaque batch commitments only; it does not reveal message contents or grant access to protected data. The candidate is not a production dependency. An Aurora graph deployment was reported on November 27, 2026; Vestigium child address and bytecode are not independently reconciled.
+[VESTIGIUM](VESTIGIUM.md) is a proposed accountability protocol for privacy-preserving delivery evidence. Its research contract stores opaque batch commitments only; it does not reveal message contents or grant access to protected data. The Aurora graph-root deployment was reported on November 27, 2026. The Aurora Covenant and Vestigium child addresses and bytecode are not independently reconciled, so neither child is verified as an active production contract.
 
 ## VESTIGIUM — Evidence without surveillance
 
