@@ -1,6 +1,6 @@
 # AURORA COVENANT — deployment status
 
-**STATUS: AURORA GRAPH DEPLOYMENT RECEIPT AND ALL 19 CHILD ADDRESSES RECONCILED; SOURCE-TO-BYTECODE IDENTITY AND PRODUCTION ACTIVATION NOT VERIFIED.**
+**STATUS: PROJECT CI REPORTS RECEIPT AND ALL 19 CHILD ADDRESSES RECONCILED; SOURCE-TO-BYTECODE IDENTITY AND PRODUCTION ACTIVATION NOT VERIFIED.**
 
 On 27 November 2026, an operator-supplied ZKsync Era (chain 324) receipt reported a successful deployment of the atomic graph root, **NVSPAtomicFoundingDeployment**, at `0x3f9b8a59d9ab9841e5aa6244e1fc4bd6404789b5`, in block `73129641`. The reported transaction is [0x813c74d4058a8bd58b39472d0a088e3262aae7ed97c191f2cbb655447507b2d6](https://explorer.zksync.io/tx/0x813c74d4058a8bd58b39472d0a088e3262aae7ed97c191f2cbb655447507b2d6).
 
@@ -17,3 +17,7 @@ A runtime code hash pins only a proxy shell if a founding address is a proxy. Id
 ## Vestigium accountability companion
 
 Vestigium at `0x49a6de9673b52499fff9466731e1bf77df58ce1f` was likewise reconciled to receipt events and nonempty code; artifact identity and configured roles remain unverified. It must not be described as active or production-integrated on this evidence alone. The companion is intended to record opaque batch roots only; it does not establish individual misconduct or grant access to protected data. See [VESTIGIUM.md](VESTIGIUM.md).
+
+## 28 November 2026 — subsequent evidence reconciliation
+
+PELAVIUM's [pinned Aurora status](https://github.com/apesoft-official/nulladit-pelavium/blob/64e5c467ed5d3338015b27143178573bab3e277e/AURORA-COVENANT.md) reports receipt reconciliation of the root and all 19 child addresses; its [pinned Vestigium record](https://github.com/apesoft-official/nulladit-pelavium/blob/64e5c467ed5d3338015b27143178573bab3e277e/VESTIGIUM.md) specifically reports chain-324 CI observations of nonempty code at blocks 73129641 and 73140441. This supersedes older *rehearsal-only address* wording as the current project-reported evidence, not as a new independent chain verification by this repository. The underlying RPC responses and source-to-native-bytecode match still require independent review; configured roles, constitutional approval, production integration and activation are not established. No endpoint, privilege, mining or cryptographic release change is authorized. The original deployment bulletin remains a historical record.
