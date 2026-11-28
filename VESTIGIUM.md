@@ -37,7 +37,7 @@ A batch root is a tamper-evident commitment, not proof that an individual commit
 
 ## Aurora Covenant integration
 
-The private candidate deployment graph now includes Vestigium alongside Aurora Covenant. Vestigium remains inactive until Aurora records the exact instance configuration under the required governance approval. This is source-level integration only: the graph, evidence scheme, snapshot provider, implementation interfaces, compilation, review, and tests remain deployment gates. Repository publication does not authorize deployment.
+The 27 November 2026 bulletin reports a successful transaction for the Aurora graph root, NVSPAtomicFoundingDeployment. It lists a Vestigium child address, but classifies the child addresses as rehearsal-derived pending independent reconciliation. The root receipt does not verify that Vestigium's child contract or bytecode is deployed or active. This document describes the source-level design only; evidence scheme, snapshot provider, implementation interfaces, deployed state, independent review, applicable governance and production activation remain to be verified. Repository publication does not authorize deployment. See [AURORA-COVENANT.md](AURORA-COVENANT.md) for the receipt and address details.
 
 ## Status and limits
 
