@@ -37,9 +37,9 @@ Collect only what is necessary; separate public commitments from confidential ev
 
 ## Aurora Covenant and engineering discipline
 
-VESTIGIUM is intended to accompany the Aurora graph, whose root deployment was reported on 27 November 2026. The listed Vestigium child address remains unreconciled against mainnet state and bytecode, so this repository does not claim that Vestigium is deployed or active. Applicable governance, review and production-activation gates remain. No documentation, proof-of-service reward, governance vote or contract commitment itself authorizes surveillance or creates a decryption capability. Independent legal judgment remains necessary where applicable.
+VESTIGIUM is intended to accompany the Aurora graph, whose root deployment was reported on 27 November 2026. On 28 November, project CI reconciled the child address `0x49a6de9673b52499fff9466731e1bf77df58ce1f` to the successful chain-324 receipt and nonempty mainnet code. Exact artifact identity and production activation are not established. Applicable governance, review and production-activation gates remain. No documentation, proof-of-service reward, governance vote or contract commitment itself authorizes surveillance or creates a decryption capability. Independent legal judgment remains necessary where applicable.
 
-**Status: proposed design; child deployment not independently verified.** This philosophy does not amend executed contracts, establish source-to-release parity, activate mining or authorize any further deployment. The canonical research specification is [VESTIGIUM](https://github.com/apesoft-official/nulladit-pelavium/blob/main/VESTIGIUM.md).
+**Status: proposed design; child deployment receipt and code presence reconciled; artifact identity and production activation unverified.** This philosophy does not amend executed contracts, establish source-to-release parity, activate mining or authorize any further deployment. The canonical research specification is [VESTIGIUM](https://github.com/apesoft-official/nulladit-pelavium/blob/main/VESTIGIUM.md).
 
 A footprint is not a window. Evidence is not surveillance. Accountability is not ownership.
 
