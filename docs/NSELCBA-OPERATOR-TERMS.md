@@ -1,11 +1,11 @@
 # NSELCBA operator terms — version 1
 
-**STANDALONE DEPLOYMENT REPORTED — PRODUCTION INTEGRATION NOT VERIFIED.**
+**STANDALONE DEPLOYMENT RECONCILED BY PROJECT CI — PRODUCTION INTEGRATION NOT VERIFIED.**
 An operator-reported deployment dated November 28, 2026 identifies ZKsync Era
 (chain 324) contract `0x345b71De17C351fdc8AC964d5ADF67Fe36bCd627` and
 [transaction receipt](https://explorer.zksync.io/tx/0x433d5f803842c19d8faa6ca3d01cf760c224100717a6f89b04d8d2c54718592c).
-Independent receipt and deployed-bytecode reconciliation, constitutional approval,
-and legal review remain outstanding. Ordinary messaging is not gated by these terms.
+Project read-only CI on 28 November 2026 at 22:17 UTC reconciled the successful receipt and matching deployed runtime native hash at block 73141656. Independent technical review, constitutional approval, reward-gate integration,
+and legal review remain outstanding. Do not redeploy the existing contract. Ordinary messaging is not gated by these terms.
 
 These terms accompany the source candidate
 [`research/NSELCBA.sol`](../research/NSELCBA.sol). The contract's `TERMS_HASH`
