@@ -37,9 +37,9 @@ Collect only what is necessary; separate public commitments from confidential ev
 
 ## Aurora Covenant and engineering discipline
 
-VESTIGIUM is proposed for integration with the Aurora Covenant, subject to applicable governance, review, tests and deployment approvals. No documentation, proof-of-service reward, governance vote or contract commitment can itself authorize surveillance or create a decryption capability. Independent legal judgment remains necessary where applicable.
+VESTIGIUM is intended to accompany the Aurora graph, whose root deployment was reported on 27 November 2026. The listed Vestigium child address remains unreconciled against mainnet state and bytecode, so this repository does not claim that Vestigium is deployed or active. Applicable governance, review and production-activation gates remain. No documentation, proof-of-service reward, governance vote or contract commitment itself authorizes surveillance or creates a decryption capability. Independent legal judgment remains necessary where applicable.
 
-**Status: PROPOSED — not deployed.** This philosophy does not amend executed contracts, establish source-to-release parity, activate mining or authorize any deployment. The canonical research specification is [VESTIGIUM](https://github.com/apesoft-official/nulladit-pelavium/blob/main/VESTIGIUM.md).
+**Status: proposed design; child deployment not independently verified.** This philosophy does not amend executed contracts, establish source-to-release parity, activate mining or authorize any further deployment. The canonical research specification is [VESTIGIUM](https://github.com/apesoft-official/nulladit-pelavium/blob/main/VESTIGIUM.md).
 
 A footprint is not a window. Evidence is not surveillance. Accountability is not ownership.
 
