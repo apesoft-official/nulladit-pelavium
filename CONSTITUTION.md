@@ -14,7 +14,7 @@ No message content, recipient identity, relationship, personal information, or r
 
 
 ## Aurora Covenant constitutional boundary
-The original eight NULLADIT contracts remain the constitutional base. Aurora Covenant is a research-only, subordinate release registry proposal. It may record a release only after approval of the exact action through the designated governance process; it cannot modify, administer, or override the founding contracts, activate mining, or compel a node to install an update. Repository publication, CI, and research results are not deployment approval. Independent security review and separate constitutional approval are required before production adoption.
+The original eight NULLADIT contracts remain the constitutional base. An operator-supplied receipt reports deployment of the Aurora graph root, NVSPAtomicFoundingDeployment, on ZKsync Era on 27 November 2026. The Aurora Covenant child address listed for that graph remains unreconciled against mainnet bytecode and source. The intended subordinate release registry may record a release only after approval of the exact action through the designated governance process; it cannot modify, administer, or override the founding contracts, activate mining, or compel a node to install an update. The root receipt does not establish child-contract behavior, constitutional approval, security review, or production activation. See AURORA-COVENANT.md for current evidence and remaining verification.
 
 
 ## Presumption of Digital Inviolability
