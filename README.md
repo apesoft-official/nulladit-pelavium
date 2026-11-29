@@ -6,6 +6,10 @@
 
 Encryption protects message contents, but communication patterns can reveal relationships. PELAVIUM investigates whether encrypted relationship envelopes, pooled traffic and synthetic cover traffic can reduce the information available to observers. Its conceptual inspiration includes cryptocurrency privacy pools and the phenomenon of snow blindness: meaningful signals become harder to distinguish amid abundant unrelated activity. This is a metaphor, not a security proof.
 
+## Snowblindness: pooled envelopes and cover traffic
+
+[Snowblindness](SNOWBLINDNESS.md) is a PELAVIUM research concept for mixing real encrypted messages with node- and wallet-generated decoy envelopes to reduce traffic-analysis confidence about human communication patterns. The envelope pool is deferred and not deployed; the concept is not an anonymity guarantee or a post-quantum deployment claim.
+
 ## Research programme
 - Hybrid elliptic-curve and lattice-based cryptography; explicit classical and quantum threat models.
 - Encrypted relationship envelopes and recipient retrieval privacy.
