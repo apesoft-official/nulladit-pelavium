@@ -28,8 +28,9 @@ class _Grant:
 class ShieldedMessagePool:
     """A single simulated node; not a private-information-retrieval protocol."""
 
-    def __init__(self, clock=monotonic):
+    def __init__(self, clock=monotonic, replay_ledger=None):
         self._clock = clock
+        self._replay_ledger = replay_ledger
         self._lock = Lock()
         self._domain = token_bytes(TOKEN_BYTES)
         self._grants = {}
@@ -88,6 +89,9 @@ class ShieldedMessagePool:
             if (len(self._envelopes) >= MAX_ENVELOPES or len(self._replay) >= MAX_REPLAY
                     or sum(v[0] == scope for v in self._envelopes.values()) >= BATCH_SLOTS):
                 raise OverflowError("submission capacity")
+            if self._replay_ledger is not None:
+                # Commit a durable reservation before accepting an envelope.
+                self._replay_ledger.reserve(digest)
             self._envelopes[digest] = (scope, envelope, now + ttl)
             # Tombstones survive envelope expiry for a bounded replay horizon.
             self._replay[digest] = now + MAX_TTL
@@ -107,3 +111,5 @@ class ShieldedMessagePool:
         """Local maintenance only; deliberately no pool-wide statistics API."""
         with self._lock:
             self._prune(self._clock())
+            if self._replay_ledger is not None:
+                self._replay_ledger.expire()
