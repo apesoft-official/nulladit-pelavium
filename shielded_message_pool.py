@@ -11,6 +11,8 @@ from threading import Lock
 from time import monotonic
 
 SLOT_BYTES = 1024
+WIDE_SLOT_BYTES = 16384
+SLOT_PROFILES = (SLOT_BYTES, WIDE_SLOT_BYTES)
 BATCH_SLOTS = 4
 MAX_TTL = 300
 MAX_GRANTS = 256
@@ -28,7 +30,10 @@ class _Grant:
 class ShieldedMessagePool:
     """A single simulated node; not a private-information-retrieval protocol."""
 
-    def __init__(self, clock=monotonic, replay_ledger=None):
+    def __init__(self, clock=monotonic, replay_ledger=None, *, slot_bytes=SLOT_BYTES):
+        if type(slot_bytes) is not int or slot_bytes not in SLOT_PROFILES:
+            raise ValueError("unsupported fixture slot profile")
+        self._slot_bytes = slot_bytes
         self._clock = clock
         self._replay_ledger = replay_ledger
         self._lock = Lock()
@@ -37,6 +42,11 @@ class ShieldedMessagePool:
         self._envelopes = {}
         self._replay = {}
         self._random = SystemRandom()
+
+    @property
+    def slot_bytes(self):
+        """Fixed per-node profile; never selected by an incoming envelope."""
+        return self._slot_bytes
 
     def _digest(self, token):
         return sha256(b"pelavium-fixture-grant-v1" + self._domain + token).digest()
@@ -75,7 +85,7 @@ class ShieldedMessagePool:
 
     def submit(self, token, envelope, ttl):
         """One grant, one attempt; never returns a pool digest or selector."""
-        if type(envelope) is not bytes or len(envelope) != SLOT_BYTES:
+        if type(envelope) is not bytes or len(envelope) != self.slot_bytes:
             raise ValueError("invalid envelope size")
         if type(ttl) is not int or not 1 <= ttl <= MAX_TTL:
             raise ValueError("invalid envelope retention")
@@ -103,7 +113,7 @@ class ShieldedMessagePool:
             self._prune(now)
             scope = self._consume(token, "retrieve")
             slots = [v[1] for v in self._envelopes.values() if v[0] == scope]
-            slots.extend(token_bytes(SLOT_BYTES) for _ in range(BATCH_SLOTS - len(slots)))
+            slots.extend(token_bytes(self.slot_bytes) for _ in range(BATCH_SLOTS - len(slots)))
             self._random.shuffle(slots)
             return tuple(slots)
 
