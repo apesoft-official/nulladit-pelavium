@@ -65,6 +65,10 @@ The [Node Service Exchange Lawful Canadian Barter Attestation (NSELCBA)](researc
 
 See [the consolidated deployment and whitepaper bulletin](WHITEPAPER-DEPLOYMENT-UPDATE-2026-11-28.md) for the receipt and evidence limitations. Do not redeploy the existing contract. No mining or production activation is implied.
 
+## Hybrid messaging integration status (November 29, 2026)
+
+A separate isolated NULLADIT hybrid messaging fixture passed. It did not test the PELAVIUM traffic pool, which remains deferred and research-only. See the [integration update](HYBRID-MESSAGING-INTEGRATION-UPDATE-2026-11-29.md).
+
 ## Security and assurance
 
 See [NULLADIT assurance and security readiness](ASSURANCE.md) for the review framework, release requirements and current limits of assurance. Readiness is not independent certification or attestation.
