@@ -21,14 +21,14 @@ class CoverBudget:
     def __init__(self, percent=25):
         if type(percent) is not int or not 0 <= percent <= 50:
             raise ValueError("invalid cover percentage")
-        self.percent = percent
+        self._percent = percent
         self._remainder = 0
 
     def plan(self, genuine):
         if type(genuine) is not int or not 0 <= genuine <= BATCH_SLOTS:
             raise ValueError("invalid batch size")
         cover, self._remainder = divmod(
-            self._remainder + genuine * self.percent, 100 - self.percent)
+            self._remainder + genuine * self._percent, 100 - self._percent)
         return cover
 
 
@@ -100,10 +100,12 @@ def isolated_experiment(percent=25, batches=12):
     if type(batches) is not int or not 1 <= batches <= 32:
         raise ValueError("invalid experiment size")
     evidence = []
+    budgets = (CoverBudget(percent), CoverBudget(percent))
     for _ in range(batches):
         # Fresh independent fixture pools avoid lifetime capacity artifacts.
-        for pool in (ShieldedMessagePool(), ShieldedMessagePool()):
-            evidence.append(run_batch(pool, CoverBudget(percent),
+        for budget in budgets:
+            pool = ShieldedMessagePool()
+            evidence.append(run_batch(pool, budget,
                                       token_bytes(TOKEN_BYTES),
                                       tuple(token_bytes(SLOT_BYTES) for _ in range(3))))
     return {
