@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from secrets import token_bytes, SystemRandom
 from time import perf_counter_ns
 
-from shielded_message_pool import ShieldedMessagePool, SLOT_BYTES, TOKEN_BYTES, MAX_TTL, BATCH_SLOTS
+from shielded_message_pool import ShieldedMessagePool, SLOT_BYTES, TOKEN_BYTES, MAX_TTL, BATCH_SLOTS, SLOT_PROFILES
 
 FRAME_BYTES = TOKEN_BYTES + 2 + SLOT_BYTES
 
@@ -32,10 +32,12 @@ class CoverBudget:
         return cover
 
 
-def encode_frame(grant, envelope, ttl):
+def encode_frame(grant, envelope, ttl, *, slot_bytes=SLOT_BYTES):
+    if type(slot_bytes) is not int or slot_bytes not in SLOT_PROFILES:
+        raise ValueError("unsupported fixture slot profile")
     if type(grant) is not bytes or len(grant) != TOKEN_BYTES:
         raise ValueError("invalid frame grant")
-    if type(envelope) is not bytes or len(envelope) != SLOT_BYTES:
+    if type(envelope) is not bytes or len(envelope) != slot_bytes:
         raise ValueError("invalid frame envelope")
     if type(ttl) is not int or not 1 <= ttl <= MAX_TTL:
         raise ValueError("invalid frame ttl")
@@ -44,7 +46,7 @@ def encode_frame(grant, envelope, ttl):
 
 def submit_frame(pool, frame):
     """Shared local adapter; not a network endpoint."""
-    if type(frame) is not bytes or len(frame) != FRAME_BYTES:
+    if type(frame) is not bytes or len(frame) != TOKEN_BYTES + 2 + pool.slot_bytes:
         raise ValueError("invalid frame")
     pool.submit(frame[:TOKEN_BYTES], frame[TOKEN_BYTES + 2:],
                 int.from_bytes(frame[TOKEN_BYTES:TOKEN_BYTES + 2], "big"))
@@ -74,7 +76,7 @@ def run_batch(pool, budget, recipient_scope, genuine, ttl=30):
     if type(ttl) is not int or not 1 <= ttl <= MAX_TTL:
         raise ValueError("invalid ttl")
     if type(genuine) is not tuple or len(genuine) > BATCH_SLOTS or any(
-            type(item) is not bytes or len(item) != SLOT_BYTES for item in genuine):
+            type(item) is not bytes or len(item) != pool.slot_bytes for item in genuine):
         raise ValueError("invalid synthetic batch")
     started = perf_counter_ns()
     cover = budget.plan(len(genuine))
@@ -83,15 +85,15 @@ def run_batch(pool, budget, recipient_scope, genuine, ttl=30):
         sink = token_bytes(TOKEN_BYTES)
         while sink == recipient_scope:
             sink = token_bytes(TOKEN_BYTES)
-        pending.append((False, sink, token_bytes(SLOT_BYTES)))
+        pending.append((False, sink, token_bytes(pool.slot_bytes)))
     SystemRandom().shuffle(pending)
     last_genuine = 0
     for is_genuine, scope, envelope in pending:
-        frame = encode_frame(pool.grant(scope, "submit", ttl), envelope, ttl)
+        frame = encode_frame(pool.grant(scope, "submit", ttl), envelope, ttl, slot_bytes=pool.slot_bytes)
         submit_frame(pool, frame)
         if is_genuine:
             last_genuine = perf_counter_ns() - started
-    return BatchEvidence(len(genuine), cover, len(pending) * FRAME_BYTES,
+    return BatchEvidence(len(genuine), cover, len(pending) * (TOKEN_BYTES + 2 + pool.slot_bytes),
                          perf_counter_ns() - started, last_genuine)
 
 
