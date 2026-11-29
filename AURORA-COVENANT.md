@@ -1,10 +1,10 @@
 # AURORA COVENANT — deployment status
 
-**STATUS: PROJECT CI REPORTS RECEIPT AND ALL 19 CHILD ADDRESSES RECONCILED; SOURCE-TO-BYTECODE IDENTITY AND PRODUCTION ACTIVATION NOT VERIFIED.**
+**STATUS: PROJECT CI REPORTS ROOT AND 19 CHILD ADDRESSES RECONCILED AND 20/20 RUNTIME NATIVE HASHES MATCHED AT BLOCK 73141656; INDEPENDENT VERIFICATION AND PRODUCTION ACTIVATION NOT ESTABLISHED.**
 
 On 27 November 2026, an operator-supplied ZKsync Era (chain 324) receipt reported a successful deployment of the atomic graph root, **NVSPAtomicFoundingDeployment**, at `0x3f9b8a59d9ab9841e5aa6244e1fc4bd6404789b5`, in block `73129641`. The reported transaction is [0x813c74d4058a8bd58b39472d0a088e3262aae7ed97c191f2cbb655447507b2d6](https://explorer.zksync.io/tx/0x813c74d4058a8bd58b39472d0a088e3262aae7ed97c191f2cbb655447507b2d6).
 
-The deployment bulletin lists `AuroraCovenant` at `0x738Ebf0d99D2a0c92d7A667b825ae8aa771E9e4e`, but classifies the child addresses as rehearsal-derived pending independent reconciliation. The reported root transaction therefore supports saying that the Aurora graph root was deployed; it does not, by itself, verify this child address, its runtime bytecode against the source, or that release-record functions are active. See the [deployment bulletin](docs/AURORA-DEPLOYMENT-2026-11-27.md) and [consolidated deployment update](WHITEPAPER-DEPLOYMENT-UPDATE-2026-11-28.md).
+The deployment bulletin lists `AuroraCovenant` at `0x738Ebf0d99D2a0c92d7A667b825ae8aa771E9e4e`, and the initial rehearsal-derived address classification was superseded by project CI receipt and runtime-hash reconciliation (see dated evidence below). Neither that reconciliation nor the root transaction alone establishes independent verification, configured roles, approval, or active release-record functions. See the [deployment bulletin](docs/AURORA-DEPLOYMENT-2026-11-27.md) and [consolidated deployment update](WHITEPAPER-DEPLOYMENT-UPDATE-2026-11-28.md).
 
 Aurora Covenant is designed as a governance-gated release registry beneath the original eight NULLADIT contracts. It records an exact source revision, artifact digest and manifest digest only when the designated three-constituency election approves the matching action and its delay has elapsed. It does not alter the founding contracts, execute upgrades, install software, force nodes to update, or establish that a release is safe. Deployment of a graph root does not itself establish constitutional approval, production activation, or security certification.
 
@@ -16,7 +16,7 @@ A runtime code hash pins only a proxy shell if a founding address is a proxy. Id
 
 ## Vestigium accountability companion
 
-Vestigium at `0x49a6de9673b52499fff9466731e1bf77df58ce1f` was likewise reconciled to receipt events and nonempty code; artifact identity and configured roles remain unverified. It must not be described as active or production-integrated on this evidence alone. The companion is intended to record opaque batch roots only; it does not establish individual misconduct or grant access to protected data. See [VESTIGIUM.md](VESTIGIUM.md).
+Vestigium at `0x49a6de9673b52499fff9466731e1bf77df58ce1f` was likewise reconciled to receipt events and nonempty code; project CI subsequently reported a matching runtime native hash; independent artifact verification and configured-role review remain outstanding. It must not be described as active or production-integrated on this evidence alone. The companion is intended to record opaque batch roots only; it does not establish individual misconduct or grant access to protected data. See [VESTIGIUM.md](VESTIGIUM.md).
 
 ## 28 November 2026 — subsequent evidence reconciliation
 
