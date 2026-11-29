@@ -87,6 +87,18 @@ class ShieldedCoverExperimentTests(unittest.TestCase):
         self.assertEqual(observed_counts, [0, 1, 2, 4, 5])
         self.assertEqual(len(set(observed_counts)), 5)
 
+    def test_low_rate_carries_across_experiment(self):
+        self.assertEqual(cover.isolated_experiment(10, 3)["cover"], 2)
+
+    def test_report_local_measurements(self):
+        import json
+        baseline = cover.isolated_experiment(0)
+        padded = cover.isolated_experiment(25)
+        self.assertEqual((baseline["genuine"], padded["genuine"], padded["cover"]),
+                         (72, 72, 24))
+        print("SYNTHETIC_COVER_EVIDENCE " + json.dumps(
+            {"baseline": baseline, "cover_25_percent": padded}, sort_keys=True))
+
     def test_idle_does_not_generate_traffic(self):
         p = ShieldedMessagePool()
         result = cover.run_batch(p, cover.CoverBudget(), token_bytes(32), ())
