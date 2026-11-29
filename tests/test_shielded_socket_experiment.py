@@ -30,9 +30,10 @@ def socket_exchange(pool, chunks):
     commit a valid-looking prefix. Both classes use identical response shape.
     The caller is an isolated fixture, not a remotely accessible grant issuer.
     """
+    frame_bytes = TOKEN_BYTES + 2 + pool.slot_bytes
     if (type(chunks) is not tuple or not chunks or len(chunks) > 16 or
             any(type(c) is not bytes for c in chunks) or
-            sum(map(len, chunks)) > cover.FRAME_BYTES + 1):
+            sum(map(len, chunks)) > frame_bytes + 1):
         raise ValueError("invalid fixture input")
     client, relay = socket.socketpair()
     with client, relay:
@@ -42,13 +43,13 @@ def socket_exchange(pool, chunks):
             client.sendall(chunk)
         client.shutdown(socket.SHUT_WR)
         data = bytearray()
-        while len(data) < cover.FRAME_BYTES + 1:
-            part = relay.recv(min(127, cover.FRAME_BYTES + 1 - len(data)))
+        while len(data) < frame_bytes + 1:
+            part = relay.recv(min(127, frame_bytes + 1 - len(data)))
             if not part:
                 break
             data.extend(part)
         accepted = False
-        if len(data) == cover.FRAME_BYTES:
+        if len(data) == frame_bytes:
             try:
                 local_submit(pool, bytes(data))
                 accepted = True
