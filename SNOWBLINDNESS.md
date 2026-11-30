@@ -29,6 +29,15 @@ The intended observer sees a stream of envelopes whose origin and purpose are di
 
 "Waiting to be read" means waiting for authorized recipient retrieval. It does not mean that ordinary accounts or untrusted nodes may enumerate or read the pool. Pool access must remain recipient-scoped, consistent with the access boundaries in the [PELAVIUM constitution](CONSTITUTION.md).
 
+
+## Bidirectional 50/50 amount-randomization hypothesis
+
+For every synthetic outgoing submission and every synthetic incoming discovery in the offline research model, make a fresh independent fair-coin decision: with probability 1/2, replace the event's abstract amount with a random draw from the configured valid domain; otherwise retain its synthetic baseline amount. Use the same rule in both directions. Do not serialize or expose the randomization decision. This is a per-event probability, not a claim that precisely half of each finite batch or half of all network traffic will be synthetic.
+
+The amount is an abstract research variable. This proposal does not alter genuine message contents, actual payload length, or the network wire format. The simulation uses seeded pseudorandomness for repeatability and is not suitable as production randomness.
+
+The intended question is whether this makes the amount less useful to an observer as a signal. A 50/50 coin alone does not answer that question: if the randomized values, event timing, direction, byte sizes, or volumes differ from genuine activity, classifiers may still infer which amounts carry meaning. Measure amount-only and combined-metadata inference separately for outgoing submission and incoming discovery; compare each result with a prior-only baseline and publish uncertainty and negative results. Do not claim that the feature prevents reliable inference without evidence under a defined adversary model.
+
 ## Encryption and envelope consistency
 
 The research direction is hybrid elliptic-curve and lattice-based cryptography. A future implementation would need to select exact algorithms, parameters, key lifecycle, authentication, padding, versioning, and migration behavior before making a post-quantum security claim.
