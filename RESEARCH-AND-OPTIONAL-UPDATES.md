@@ -1,4 +1,4 @@
-# Research Agents, Scientific Review, and Optional Updates
+# Research Agents, Scientific Review, and Founding Protocol Standards
 
 **Status: engineering policy and research plan. This document does not claim that a research result or reward gate is already deployed.**
 
@@ -22,11 +22,13 @@ Research reports should distinguish:
 
 These stages are not interchangeable. A simulation is not a proof; passing tests do not establish general security; independent review does not itself deploy a change. Quantum-resistant claims must identify the algorithms, parameters, key lifecycle, threat model, implementation and release actually covered.
 
-## Voluntary node updates and user choice
+## Founding lattice standard and operator release autonomy
 
-A proposed or approved cryptographic update is offered for adoption; it does not authorize a central forced update. Node operators control whether and when to install compatible releases. NULLADIT's design objective is to let messaging users choose nodes according to the versions, evidence and behavior they are willing to trust. A client must present accurate, reviewable node information before claiming to support that choice.
+Hybrid classical and lattice-based post-quantum key establishment is a founding NULLADIT messaging protocol requirement, not an optional feature. Once the approved suite is implemented and enforcement is activated, network-conforming messaging clients and nodes must reject classical-only downgrade. The exact suite, wire format, key lifecycle, cross-client interoperability, independent review, and immutable release evidence remain required before anyone may claim this standard is active or deployed.
 
-Voluntary updates can result in different nodes running different versions. Compatibility, security status and service behavior must therefore be communicated clearly. Governance approval authorizes a candidate under the applicable rules; it does not compel installation or certify that every operator has adopted it.
+This protocol requirement does not silently update operator systems. Node operators control which software they install and when. A node that has not adopted the required suite may continue operating under its chosen software, but it is not conforming for protected messaging once enforcement begins. Clients should disclose that status accurately and route protected conversations only through nodes meeting the required protocol. Users retain choice among trusted, conforming nodes.
+
+Governance and release processes still apply to implementation and activation. Setting the founding standard does not make a research fixture, code review, or documentation change equivalent to a verified network deployment.
 
 ## Proof of Service and genuine human messaging
 
