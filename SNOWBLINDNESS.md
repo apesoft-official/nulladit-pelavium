@@ -14,7 +14,7 @@ The design described here is a hypothesis and set of engineering requirements. I
 
 An encrypted payload can remain unreadable while transport metadata remains observable. Depending on the protocol and deployment, an observer may see when an envelope appears, how large it is, which relay handles it, where it is routed, and whether activity repeats between the same network identities.
 
-Repeated observations can support timing correlation or relationship analysis even when message contents are protected. Snowblindness targets this traffic-analysis layer. It is complementary to content encryption, not a replacement for it.
+Repeated observations can support timing correlation or relationship analysis even when message contents are protected. Snowblindness targets this traffic-analysis layer. It is complementary to content encryption, not a replacement for it. As related prior work, Loopix [1] studies cover traffic and randomized message delays against network observers. Its results are specific to its own architecture and threat model and do not transfer automatically to PELAVIUM.
 
 ## Proposed envelope-pool model
 
@@ -82,3 +82,11 @@ A larger pool does not automatically create a stronger anonymity set. The work m
 The PELAVIUM pool remains **deferred, experimental, and not deployed**. The separate NULLADIT temporary-wallet hybrid messaging integration test passed in an isolated research fixture, but it did not exercise this pool, relationship envelopes, or synthetic cover traffic. See the [hybrid messaging integration update](HYBRID-MESSAGING-INTEGRATION-UPDATE-2026-11-29.md).
 
 No post-quantum deployment, anonymity guarantee, or production privacy feature should be inferred from this concept document. Any future adoption requires a functional implementation, independent review, reproducible attack evaluation, source-to-release provenance, and the applicable NULLADIT approval process.
+
+## Research attribution and provenance
+
+[1] establishes a prior peer-reviewed example of cover traffic and Poisson mixing, including self-injected loops and empirical evaluation. PELAVIUM's proposed shared envelope pool, four envelope classes, recipient-scoped access rules and the Snowblindness metaphor are project-specific design proposals, not results reproduced from Loopix. This document does not claim to implement Loopix or inherit its security analysis. No third-party code is imported by this documentation change. Any future reuse must identify the exact upstream version and applicable license.
+
+## References
+
+[1] Ania M. Piotrowska, Jamie Hayes, Tariq Elahi, Sebastian Meiser, and George Danezis. (August 2017). *The Loopix Anonymity System*. 26th USENIX Security Symposium (USENIX Security 17), USENIX Association, Vancouver, BC, pp. 1199–1216. ISBN 978-1-931971-40-9. [Publisher record and bibliography](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/piotrowska).
