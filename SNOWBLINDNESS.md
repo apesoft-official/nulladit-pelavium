@@ -82,3 +82,13 @@ A larger pool does not automatically create a stronger anonymity set. The work m
 The PELAVIUM pool remains **deferred, experimental, and not deployed**. The separate NULLADIT temporary-wallet hybrid messaging integration test passed in an isolated research fixture, but it did not exercise this pool, relationship envelopes, or synthetic cover traffic. See the [hybrid messaging integration update](HYBRID-MESSAGING-INTEGRATION-UPDATE-2026-11-29.md).
 
 No post-quantum deployment, anonymity guarantee, or production privacy feature should be inferred from this concept document. Any future adoption requires a functional implementation, independent review, reproducible attack evaluation, source-to-release provenance, and the applicable NULLADIT approval process.
+
+## Scholarly context and attribution
+
+Cover traffic and delayed mixing have been studied in anonymous communication systems, notably Loopix [1]. That work motivates evaluating timing, volume, active manipulation and offline retrieval rather than treating encrypted content as sufficient to protect communication relationships. Snowblindness is a distinct PELAVIUM research concept: its proposed envelope model and classifier-based evaluation are project-specific design choices, not a reproduction of Loopix. No Loopix code, security proof, or performance result is incorporated or claimed here. A comparison to prior work does not imply endorsement.
+
+The project-specific cover fraction and fixed-size envelope hypotheses require independent measurement; frame size equality does not address timing, routing or repeated-retrieval linkage. This document remains a proposal, not a report of a deployed system.
+
+### References
+
+1. Ania M. Piotrowska, Jamie Hayes, Tariq Elahi, Sebastian Meiser, and George Danezis. *The Loopix Anonymity System*. Proceedings of the 26th USENIX Security Symposium (USENIX Security 17), Vancouver, BC, August 2017, pp. 1199–1216. USENIX Association. https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/piotrowska
