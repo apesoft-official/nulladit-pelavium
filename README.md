@@ -31,6 +31,10 @@ Label hypotheses, formal proofs, simulations and empirical results separately. P
 
 All contributions follow the [engineering constitution](CONSTITUTION.md).
 
+## Research agents and promotion boundary
+
+Scheduled agents investigate post-quantum resistance while the project lead is at work: they review primary sources, formulate and test hypotheses in isolated reproducible experiments, and document limitations and negative results. The project lead decides what to implement after examining the evidence. Agent output is not proof, independent review, or release authority. PELAVIUM remains research-only unless a specific candidate passes review and the applicable approval process. Node updates remain voluntary, and users are intended to choose which nodes they trust. See [Research Agents, Scientific Review, and Optional Updates](RESEARCH-AND-OPTIONAL-UPDATES.md).
+
 ## The architecture of trust
 Privacy is not a privilege conferred by an intermediary. NULLADIT seeks to make confidential communication an architectural property rather than a promise of institutional discretion. Independent operation, verifiable cryptography and interoperable clients are complementary goals, not substitutes for security review. No system is invulnerable; claims must follow evidence.
 
