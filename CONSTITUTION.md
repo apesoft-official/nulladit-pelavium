@@ -60,3 +60,14 @@ Apesoft shall not market or describe NULL22 as legal tender, government-issued m
 Reward-eligible Proof-of-Service participation is voluntary. An operator choosing to participate must expressly accept the applicable NULL22-denominated reward terms. The intended service-for-token arrangement may be described as barter-like or non-cash consideration, but repository text and proof receipts do not determine legal or tax treatment. Agreed reward quantities do not displace legally required valuation, tax, securities, or other obligations. Electricity and bandwidth costs may inform an operator's decision whether to participate; they do not themselves establish token value, fair market value, or legal adequacy.
 
 See [TOKEN-REPRESENTATION-AND-NODE-REWARDS.md](TOKEN-REPRESENTATION-AND-NODE-REWARDS.md) for the full policy and official CRA/CSA references. This documentation does not amend deployed contracts or existing node agreements and does not prove operator assent.
+
+
+## Research agents and scientific review
+
+Scheduled research agents investigate post-quantum resistance while the project lead is at work. They review primary sources, document assumptions, propose falsifiable hypotheses, and run reproducible isolated experiments using synthetic data. Founder-developed theories are assessed against rigorous scientific and engineering evidence before implementation. Reports must distinguish conjecture, formal results and their assumptions, simulations, implementation tests, and independent review. Agent output is advisory; it cannot approve deployment, compel node updates, or make a research result a production security claim.
+
+## Optional adoption and service-based rewards
+
+A candidate approved for possible adoption remains optional for node operators; no central actor may force an operator to install it. Messaging users are intended to choose nodes based on accurate version and service information. The intended Proof-of-Service system rewards verifiable eligible service supporting genuine human messaging. Synthetic cover traffic, node-generated decoys, agent tests, and unverifiable claims do not count as genuine human-message service. Availability rewards, if retained, require a separate bounded rule and applicable approval.
+
+These are research and governance requirements, not evidence that client selection or reward enforcement is implemented. See [Research Agents, Scientific Review, and Optional Updates](RESEARCH-AND-OPTIONAL-UPDATES.md).
