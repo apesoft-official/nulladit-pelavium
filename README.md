@@ -4,7 +4,7 @@
 
 **RESEARCH ONLY — NOT DEPLOYED.** For the designated production encryption reference, see [NODSEL](https://github.com/apesoft-official/nulladit-deployed-open-source-encryption-logic).
 
-Encryption protects message contents, but communication patterns can reveal relationships. PELAVIUM investigates whether encrypted relationship envelopes, pooled traffic and synthetic cover traffic can reduce the information available to observers. Its conceptual inspiration includes cryptocurrency privacy pools and the phenomenon of snow blindness: meaningful signals become harder to distinguish amid abundant unrelated activity. This is a metaphor, not a security proof.
+Encryption protects message contents, but communication patterns can reveal relationships. PELAVIUM investigates whether encrypted relationship envelopes, pooled traffic and synthetic cover traffic can reduce the information available to observers. Its conceptual inspiration includes cryptocurrency privacy pools [1] and the phenomenon of snow blindness: meaningful signals become harder to distinguish amid abundant unrelated activity. The financial-transaction association-set proofs in [1] are distinct from PELAVIUM's proposed messaging envelope pool; no shared implementation or equivalent security result is claimed. This is a metaphor, not a security proof.
 
 ## Snowblindness: pooled envelopes and cover traffic
 
@@ -76,3 +76,9 @@ A separate isolated NULLADIT hybrid messaging fixture passed. It did not test th
 ## Security and assurance
 
 See [NULLADIT assurance and security readiness](ASSURANCE.md) for the review framework, release requirements and current limits of assurance. Readiness is not independent certification or attestation.
+
+## References and research provenance
+
+[1] Vitalik Buterin, Jacob Illum, Matthias Nadler, Fabian Schär, and Ameen Soleimani. (2024, journal issue; announced December 2023). *Blockchain privacy and regulatory compliance: Towards a practical equilibrium*. Blockchain: Research and Applications, 5(1), article 100176. DOI: [10.1016/j.bcra.2023.100176](https://doi.org/10.1016/j.bcra.2023.100176). [University of Basel institutional publication record](https://edoc.unibas.ch/entities/publication/c7accf16-4638-48e3-8197-bb648a0be3ce). The institutional record and announcement confirm authorship and the association-set proof concept. This reference supports conceptual inspiration only. PELAVIUM's messaging-specific hypotheses and project experiments are not findings of those authors. No third-party code or paper text is reproduced by this change.
+
+See [Snowblindness](SNOWBLINDNESS.md#references) for related peer-reviewed cover-traffic research.
