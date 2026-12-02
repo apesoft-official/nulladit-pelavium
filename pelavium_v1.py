@@ -10,6 +10,7 @@ local metadata and are not serialized into the fixed-size wire cell.
 
 from collections import deque
 from dataclasses import dataclass
+import hashlib
 import secrets
 import time
 
@@ -20,8 +21,10 @@ CELL_BYTES = 4096
 OPAQUE_ID_BYTES = 32
 WINDOW_SECONDS = 60
 MAX_CELLS_PER_DIRECTION_WINDOW = 240
-DEFAULT_ELIGIBILITY_LEASE_SECONDS = 86_400
-MAX_ELIGIBILITY_LEASE_SECONDS = 604_800
+MIN_COVERAGE_LIMIT_SECONDS = 2 * 365 * 24 * 60 * 60
+MAX_COVERAGE_LIMIT_SECONDS = 10 * 365 * 24 * 60 * 60
+BUDGET_EXTENSION_SECONDS_PER_CREDIT = 24 * 60 * 60
+RETIREMENT_DECOY_IDENTITIES = 4
 COVER_AUTHORIZATION_SECONDS = 3_600
 DEFAULT_MAX_REWARDED_COVER_PER_TOKEN_EPOCH = 4
 
@@ -43,7 +46,8 @@ class ScheduledCell:
 class _ParticipantState:
     real_cells: int = 0
     cover_cells: int = 0
-    eligible_until: float = 0
+    coverage_deadline: float = 0
+    retired: bool = False
 
     @property
     def observed_cells(self):
@@ -55,6 +59,13 @@ class _CoverAuthorization:
     participant_token: bytes
     expires_at: float
     epoch: int
+
+
+@dataclass(frozen=True)
+class RetirementCohort:
+    commitment: bytes
+    cohort_size: int
+    retired_at: float
 
 
 class AccumulatedPoolScheduler:
@@ -76,6 +87,7 @@ class AccumulatedPoolScheduler:
         random_sources=None,
         random_bytes=None,
         authorization_bytes=None,
+        retirement_bytes=None,
         epoch=0,
     ):
         self.random_sources = random_sources or {
@@ -87,6 +99,7 @@ class AccumulatedPoolScheduler:
             raise ValueError("Directions must not share random-source state")
         self.random_bytes = random_bytes or secrets.token_bytes
         self.authorization_bytes = authorization_bytes or secrets.token_bytes
+        self.retirement_bytes = retirement_bytes or secrets.token_bytes
         if not isinstance(epoch, int) or epoch < 0:
             raise ValueError("Epoch must be a non-negative integer")
         self.epoch = epoch
@@ -95,6 +108,8 @@ class AccumulatedPoolScheduler:
         self.real_totals = {direction: 0 for direction in DIRECTIONS}
         self.cover_totals = {direction: 0 for direction in DIRECTIONS}
         self._reward_authorizations = {direction: {} for direction in DIRECTIONS}
+        self.retirements = []
+        self._retirement_members = {}
 
     @staticmethod
     def _validate_opaque_id(value, label):
@@ -106,34 +121,83 @@ class AccumulatedPoolScheduler:
         if not isinstance(real_cell, bytes) or len(real_cell) != CELL_BYTES:
             raise ValueError("Real cell must already be opaque and fixed-size")
 
-    def enroll_registered_wallet(self, participant_token, now=None, lease_seconds=None):
-        """Enroll and lease an opaque token without compromise-status filtering."""
+    def enroll_registered_wallet(self, participant_token, now=None):
+        """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
         for direction in DIRECTIONS:
             self.participants[direction].setdefault(participant_token, _ParticipantState())
-        return self.renew_eligibility(participant_token, now, lease_seconds)
+        return self.renew_eligibility(participant_token, now)
 
-    def renew_eligibility(self, participant_token, now=None, lease_seconds=None):
-        """Renew bounded cover eligibility; ordinary messaging is not gated by it."""
+    def coverage_limit_seconds(self):
+        """Return a two-to-ten-year rolling limit extended by current budget runway."""
+        active = sum(
+            not state.retired for state in self.participants["outbound"].values()
+        )
+        if active == 0:
+            return MIN_COVERAGE_LIMIT_SECONDS
+        credits = sum(self.available_cover(direction) for direction in DIRECTIONS)
+        extension = (credits // active) * BUDGET_EXTENSION_SECONDS_PER_CREDIT
+        return min(
+            MAX_COVERAGE_LIMIT_SECONDS,
+            MIN_COVERAGE_LIMIT_SECONDS + extension,
+        )
+
+    def renew_eligibility(self, participant_token, now=None):
+        """Roll coverage forward; budget may extend but never shorten granted time."""
         self._validate_opaque_id(participant_token, "Participant token")
         if any(participant_token not in self.participants[d] for d in DIRECTIONS):
             raise ValueError("Participant token is not registered for this epoch")
         now = time.monotonic() if now is None else now
-        lease_seconds = (
-            DEFAULT_ELIGIBILITY_LEASE_SECONDS if lease_seconds is None else lease_seconds
-        )
         if not isinstance(now, (int, float)):
             raise ValueError("Invalid eligibility clock")
-        if (
-            not isinstance(lease_seconds, (int, float))
-            or lease_seconds <= 0
-            or lease_seconds > MAX_ELIGIBILITY_LEASE_SECONDS
-        ):
-            raise ValueError("Eligibility lease is outside the bounded range")
-        eligible_until = now + lease_seconds
+        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
+            raise ValueError("Retired participant must rotate to a new opaque epoch token")
+        coverage_deadline = now + self.coverage_limit_seconds()
         for direction in DIRECTIONS:
-            self.participants[direction][participant_token].eligible_until = eligible_until
-        return eligible_until
+            state = self.participants[direction][participant_token]
+            state.coverage_deadline = max(state.coverage_deadline, coverage_deadline)
+        return self.participants["outbound"][participant_token].coverage_deadline
+
+    def retire_expired(self, now=None):
+        """Retire each expired real token with four hidden synthetic identities."""
+        now = time.monotonic() if now is None else now
+        if not isinstance(now, (int, float)):
+            raise ValueError("Invalid retirement clock")
+        cohorts = []
+        states = self.participants["outbound"]
+        expired = sorted(
+            token
+            for token, state in states.items()
+            if not state.retired and state.coverage_deadline <= now
+        )
+        for token in expired:
+            decoys = []
+            for _ in range(RETIREMENT_DECOY_IDENTITIES):
+                decoy = self.retirement_bytes(OPAQUE_ID_BYTES)
+                self._validate_opaque_id(decoy, "Retirement decoy")
+                if decoy == token or decoy in decoys or decoy in states:
+                    raise ValueError("Retirement decoy generator repeated an identity")
+                decoys.append(decoy)
+            members = tuple(sorted([token, *decoys]))
+            nonce = self.retirement_bytes(OPAQUE_ID_BYTES)
+            self._validate_opaque_id(nonce, "Retirement nonce")
+            commitment = hashlib.sha256(
+                b"PELAVIUM:RETIREMENT-COHORT:V1"
+                + self.epoch.to_bytes(8, "big")
+                + b"".join(members)
+                + nonce
+            ).digest()
+            for direction in DIRECTIONS:
+                self.participants[direction][token].retired = True
+            cohort = RetirementCohort(
+                commitment=commitment,
+                cohort_size=1 + RETIREMENT_DECOY_IDENTITIES,
+                retired_at=now,
+            )
+            self.retirements.append(cohort)
+            self._retirement_members[commitment] = members
+            cohorts.append(cohort)
+        return cohorts
 
     def _bounded(self, direction, now):
         if direction not in DIRECTIONS:
@@ -155,6 +219,7 @@ class AccumulatedPoolScheduler:
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
         now = time.monotonic() if now is None else now
+        self.renew_eligibility(participant_token, now)
         self._bounded(direction, now)
         state.real_cells += 1
         self.real_totals[direction] += 1
@@ -174,6 +239,7 @@ class AccumulatedPoolScheduler:
         now = time.monotonic() if now is None else now
         if not isinstance(now, (int, float)):
             raise ValueError("Invalid scheduler clock")
+        self.retire_expired(now)
         states = self.participants[direction]
         if not states:
             raise ValueError("At least one registered participant is required")
@@ -181,7 +247,9 @@ class AccumulatedPoolScheduler:
             return None
 
         eligible_states = {
-            token: state for token, state in states.items() if state.eligible_until > now
+            token: state
+            for token, state in states.items()
+            if not state.retired and state.coverage_deadline > now
         }
         if not eligible_states:
             return None
