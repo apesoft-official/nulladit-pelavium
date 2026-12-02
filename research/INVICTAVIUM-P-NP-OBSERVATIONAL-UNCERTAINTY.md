@@ -81,3 +81,11 @@ That discipline is the point. Before asking whether an attacker solved the puzzl
 - Piotrowska et al., [“The Loopix Anonymity System” (2017)](https://arxiv.org/abs/1703.00536).
 
 **Research boundary:** This thesis is conceptual and literature-based. It reports no new cryptanalysis, live-network experiment, deployment, or security certification. Any future traffic study must use synthetic data in an isolated fixture, minimize retained metadata, and receive appropriate privacy and legal review.
+
+## Incremental research note — retirement-cohort side channels (2026-12-02)
+
+A synthetic Bayesian baseline tested the proposed five-member retirement cohort: one real opaque token plus four fresh, inert synthetic identities. Under a symmetric prior with no member-specific observation, the posterior is exactly 1/5 for each candidate (2.3219 bits). With a visible candidate roster and illustrative history likelihoods, the simulated top-1 classifier reached 96.39%; adding a separate illustrative timing-link signal raised it to 99.05%. Timing alone reached 75.10%. These are outputs of chosen likelihood parameters, not measurements of a live network.
+
+The result sharpens the thesis: hiding the roster gives a 1-in-5 baseline only when candidates remain exchangeable to the observer. A known token history or retirement-time linkage can defeat that symmetry. Commitment metadata is not automatically hiding: domain separation scopes a commitment, while hiding depends on the commitment construction and randomness. See the experiment’s assumptions, posterior metrics, limitations, and next steps in [PELAVIUM-RETIREMENT-COHORT-BASELINE.md](experiments/PELAVIUM-RETIREMENT-COHORT-BASELINE.md); reproduce with [pelavium_retirement_cohorts.py](experiments/pelavium_retirement_cohorts.py).
+
+This is a finite Bayesian classification experiment, not a P-versus-NP result, cryptanalysis, privacy proof, or deployment evaluation. P = NP would not supply missing ground truth or repair a wrong likelihood model. The earlier complexity conclusion remains: P = NP would cover NP decision problems, not every problem; hierarchy theorems and undecidability rule out universal polynomial-time solvability under standard models.
