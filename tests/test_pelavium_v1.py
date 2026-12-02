@@ -22,6 +22,7 @@ class PelaviumV1Test(unittest.TestCase):
             },
             random_bytes=lambda size: b"s" * size,
             authorization_bytes=UniqueBytes(),
+            retirement_bytes=UniqueBytes(),
         )
 
     @staticmethod
@@ -137,15 +138,38 @@ class PelaviumV1Test(unittest.TestCase):
     def test_abandoned_lease_ages_out_without_excluding_active_compromised_wallet(self):
         scheduler = self.scheduler()
         abandoned, active = self.token(70), self.token(71)
-        scheduler.enroll_registered_wallet(abandoned, now=0, lease_seconds=10)
-        scheduler.enroll_registered_wallet(active, now=0, lease_seconds=10)
-        scheduler.renew_eligibility(active, now=9, lease_seconds=100)
+        abandoned_deadline = scheduler.enroll_registered_wallet(abandoned, now=0)
+        active_deadline = scheduler.enroll_registered_wallet(active, now=0)
+        self.assertEqual(abandoned_deadline, pool.MIN_COVERAGE_LIMIT_SECONDS)
+        self.assertEqual(active_deadline, pool.MIN_COVERAGE_LIMIT_SECONDS)
         real = b"r" * pool.CELL_BYTES
         for index in range(3):
             scheduler.emit_real("outbound", active, real, now=index)
-        cover = scheduler.allocate_cover("outbound", now=11)
+        cover = scheduler.allocate_cover(
+            "outbound", now=pool.MIN_COVERAGE_LIMIT_SECONDS + 1
+        )
         self.assertEqual(cover.participant_token, active)
         self.assertEqual(scheduler.participants["outbound"][abandoned].cover_cells, 0)
+        self.assertTrue(scheduler.participants["outbound"][abandoned].retired)
+        self.assertFalse(scheduler.participants["outbound"][active].retired)
+        self.assertEqual(len(scheduler.retirements), 1)
+        cohort = scheduler.retirements[0]
+        self.assertEqual(cohort.cohort_size, 5)
+        self.assertEqual(len(scheduler._retirement_members[cohort.commitment]), 5)
+        self.assertIn(abandoned, scheduler._retirement_members[cohort.commitment])
+
+    def test_budget_can_extend_but_never_shorten_two_year_rolling_limit(self):
+        scheduler = self.scheduler()
+        participant = self.token(72)
+        first_deadline = scheduler.enroll_registered_wallet(participant, now=0)
+        self.assertEqual(first_deadline, pool.MIN_COVERAGE_LIMIT_SECONDS)
+        real = b"r" * pool.CELL_BYTES
+        for index in range(300):
+            scheduler.emit_real("inbound", participant, real, now=index * 61)
+        before = scheduler.participants["inbound"][participant].coverage_deadline
+        renewed = scheduler.renew_eligibility(participant, now=20_000)
+        self.assertGreaterEqual(renewed, before)
+        self.assertGreater(renewed, 20_000 + pool.MIN_COVERAGE_LIMIT_SECONDS)
 
     def test_expired_or_unretrieved_cover_cannot_earn_node_reward(self):
         scheduler = self.scheduler()
