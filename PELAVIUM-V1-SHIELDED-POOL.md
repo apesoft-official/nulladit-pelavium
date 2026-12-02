@@ -2,32 +2,46 @@
 
 **RESEARCH ONLY — ISOLATED SYNTHETIC STAGING CANDIDATE — NOT PRODUCTION.**
 
-## Fixed v1 rule
+## Accumulated pool rule
 
-PELAVIUM v1 makes an independent cover decision for every active transmission opportunity in each direction:
+PELAVIUM v1 uses one hard cover budget per direction across the whole registered pool. It does not give every wallet the same immediate padding and does not make cover proportional to a wallet's current activity.
 
-- outbound submission: synthetic with probability `0.25`;
-- inbound discovery: synthetic with probability `0.25`;
-- decisions use independent random-source state;
-- 25% is an expected probability, not exactly one quarter of every finite batch;
-- quiet periods are not filled to a constant rate by this candidate.
+- Outbound and inbound budgets are independent.
+- Every three genuine cells accrue one synthetic-cell authorization, keeping synthetic traffic at or below 25% of the combined emitted total.
+- Unused capacity accumulates and may be spent during a later quiet interval.
+- Every registered wallet is represented by a short-lived opaque registration token and remains eligible, including a wallet that may be compromised. Compromise suspicion is not an exclusion signal.
+- As budget becomes available, every registered token receives initial cover. Later cover goes to the token with the lowest cumulative observed-cell count; ties use independent random state per direction.
+- The model accepts opaque 32-byte tokens, not raw wallet addresses.
 
-The candidate uses 4,096-byte opaque cells. Genuine ciphertext must be padded to that size before entering the pool. Synthetic cells use the same outer byte length. The local genuine/synthetic label exists only for tests and client-side accounting and is not serialized.
+This is bounded max-min mitigation. It spends scarce cover where it reduces pool skew instead of automatically spending more on an already-busy account. It does **not** prove that all activity becomes uncorrelated. A fixed 25% budget cannot erase arbitrary differences in genuine volume. Eliminating those differences may require a larger or adaptive budget, constant-rate sending, added delay, or a combination of them.
 
-## Privacy boundary
+## Node cover-delivery rewards
 
-The node must not receive plaintext, ratchet keys, an outer synthetic marker, a public sender-recipient relationship, or pool-wide enumeration authority. Retrieval remains recipient-scoped. Genuine and cover cells must receive the same observable status, expiry, rate-limit class, and deletion behavior.
+Nodes may receive a separately classified reward for delivering authorized synthetic cells, but never beyond the synthetic-cell budget:
 
-This design does not prove anonymity. Equal length alone does not make traffic indistinguishable: timing, route selection, TLS records, request direction, errors, retransmission, endpoint behavior, and low-traffic periods may still classify cells. A production claim requires adversarial classifier tests against complete wire captures and independent review.
+1. The scheduler issues one unique opaque authorization for each budgeted cover cell.
+2. A node submits a signed delivery receipt bound to the direction, node identity and authorization.
+3. The authorization is consumed atomically and cannot be replayed.
+4. The rewarded-cell count is constrained to be no greater than the scheduler's emitted cover-cell count.
+5. Node-created, duplicate, expired, unauthenticated or unscheduled decoys earn nothing.
 
-## Resource and abuse boundary
+The executable model enforces authorization and replay caps through a pluggable receipt verifier. It does not define the production signature format, NULL22 rate, expiry, witness rule or governance authority. Those must be bound in the release manifest and approved before activation. This proposed cover-service category changes the current no-reward research rule; code alone does not amend governance or existing node terms.
 
-- Maximum 240 emitted cells per direction per client in a 60-second research window.
-- Cover selection never consumes or discards a queued genuine cell.
-- Unknown directions, unpadded genuine cells, invalid cover output, and exhausted budgets fail closed.
-- Synthetic cells, test traffic, and decoys are never eligible Proof-of-Service delivery or mining evidence.
-- The experiment uses synthetic accounts and messages only and records no IP address, wallet, contact, device identifier, or message content.
+## Cell and privacy boundary
 
-## Staging boundary
+The candidate uses 4,096-byte opaque cells. Genuine ciphertext must be padded to that size. Synthetic cells use the same outer byte length. The genuine/synthetic label, opaque participant token, reward authorization and fairness counters are local accounting metadata and are not serialized into the cell.
 
-The current model is suitable for an isolated reproducible experiment. It is not yet integrated into the NULLADIT client composer, gateway, Frankfurt node, NODSEL, mining, or production contracts. Promotion requires a canonical encrypted cell format, recipient-scoped selector design, replay protection, retention/deletion enforcement, browser and node interoperability, complete traffic-capture distinguishability testing, source-to-artifact provenance, independent security review, and separate deployment approval.
+An opaque token is not automatically anonymous. Production requires unlinkable issuance, bounded epoch rotation, Sybil controls that do not expose legal identity, and evidence that redemption cannot be correlated back to wallet registration, source address or earlier epochs. The node must not receive plaintext, ratchet keys, an outer synthetic marker, a public sender-recipient relationship, or ordinary pool-wide enumeration authority. Retrieval remains recipient-scoped.
+
+Equal length and fair allocation are not anonymity proofs. Timing, routes, TLS records, source addresses, eligibility changes, errors, retransmission, endpoint behavior, compromised relays and low-traffic periods may still classify cells. Production claims require adversarial classifier tests against complete wire captures and independent review.
+
+## Resource and staging boundary
+
+- Maximum 240 emitted cells per direction in a 60-second isolated research window.
+- Cover never consumes or discards a queued genuine cell.
+- Unknown directions, raw wallet identifiers, unpadded cells, invalid cover output, unenrolled tokens, invalid receipts, replays and exhausted budgets fail closed.
+- The experiment uses synthetic accounts and messages only and records no IP address, wallet, contact, device identifier or message content.
+
+The executable model proves accumulated credits, a 25%-of-total hard cap, all-registration inclusion, least-observed allocation, random tie-breaking, fixed-size serialization and reward replay bounds. It does not prove traffic-analysis resistance or production integration.
+
+The model is not yet integrated into the NULLADIT client composer, gateway, Frankfurt node, NODSEL, mining or production contracts. Promotion requires a canonical encrypted cell format, unlinkable registration tickets, recipient-scoped selectors, receipt signatures and expiry, replay protection, retention/deletion enforcement, browser and node interoperability, classifier testing, source-to-artifact provenance, governance approval, independent security review and separate deployment approval.
