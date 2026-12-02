@@ -171,6 +171,36 @@ class PelaviumV1Test(unittest.TestCase):
         self.assertGreaterEqual(renewed, before)
         self.assertGreater(renewed, 20_000 + pool.MIN_COVERAGE_LIMIT_SECONDS)
 
+    def test_final_expiry_cannot_be_revived_before_retirement_sweep(self):
+        scheduler = self.scheduler()
+        token = self.token(73)
+        deadline = scheduler.enroll_registered_wallet(token, now=0)
+        renewed = scheduler.renew_eligibility(token, now=deadline - 1)
+        self.assertGreaterEqual(renewed, deadline)
+        for action in (
+            lambda: scheduler.renew_eligibility(token, now=renewed),
+            lambda: scheduler.enroll_registered_wallet(token, now=renewed),
+            lambda: scheduler.emit_real("outbound", token, b"r" * pool.CELL_BYTES, now=renewed),
+        ):
+            with self.assertRaises(ValueError):
+                action()
+        self.assertEqual(scheduler.real_totals["outbound"], 0)
+        cohorts = scheduler.retire_expired(now=renewed)
+        self.assertEqual(len(cohorts), 1)
+        self.assertEqual(cohorts[0].cohort_size, 5)
+        self.assertEqual(scheduler.retire_expired(now=renewed), [])
+        self.assertEqual(scheduler.cover_totals, {"outbound": 0, "inbound": 0})
+        self.assertGreater(scheduler.enroll_registered_wallet(self.token(74), now=renewed), renewed)
+
+    def test_invalid_initial_eligibility_clock_does_not_create_token(self):
+        scheduler = self.scheduler()
+        token = self.token(75)
+        for now in (float("nan"), float("inf"), True):
+            with self.assertRaises(ValueError):
+                scheduler.enroll_registered_wallet(token, now=now)
+        self.assertNotIn(token, scheduler.participants["outbound"])
+        self.assertNotIn(token, scheduler.participants["inbound"])
+
     def test_expired_or_unretrieved_cover_cannot_earn_node_reward(self):
         scheduler = self.scheduler()
         participant, node = self.token(80), self.token(81)
