@@ -4,65 +4,131 @@ import unittest
 import pelavium_v1 as pool
 
 
+class UniqueBytes:
+    def __init__(self):
+        self.value = 0
+
+    def __call__(self, size):
+        self.value += 1
+        return self.value.to_bytes(size, "big")
+
+
 class PelaviumV1Test(unittest.TestCase):
     def scheduler(self):
-        return pool.DirectionalScheduler(
+        return pool.AccumulatedPoolScheduler(
             random_sources={
                 "outbound": random.Random(1001),
                 "inbound": random.Random(2002),
             },
             random_bytes=lambda size: b"s" * size,
+            authorization_bytes=UniqueBytes(),
         )
 
-    def test_expected_quarter_cover_is_independent_by_direction(self):
-        scheduler = self.scheduler()
-        real = b"r" * pool.CELL_BYTES
-        counts = {}
-        decisions = {}
-        for direction in pool.DIRECTIONS:
-            values = []
-            for index in range(100_000):
-                # Move each event outside the resource-accounting window; this
-                # test measures probability, while a separate test proves caps.
-                cell = scheduler.schedule(direction, real, now=index * 61)
-                values.append(cell.synthetic)
-            decisions[direction] = values
-            counts[direction] = sum(values) / len(values)
-            self.assertAlmostEqual(counts[direction], 0.25, delta=0.01)
-        agreement = sum(a == b for a, b in zip(
-            decisions["outbound"], decisions["inbound"]
-        )) / len(decisions["outbound"])
-        self.assertAlmostEqual(agreement, 0.625, delta=0.01)
+    @staticmethod
+    def token(value):
+        return value.to_bytes(pool.OPAQUE_ID_BYTES, "big")
 
-    def test_real_and_cover_cells_have_identical_wire_length_and_no_label(self):
+    def test_budget_accumulates_and_never_exceeds_quarter_of_total(self):
         scheduler = self.scheduler()
+        busy, quiet = self.token(1), self.token(2)
+        scheduler.enroll_registered_wallet(busy)
+        scheduler.enroll_registered_wallet(quiet)
         real = b"r" * pool.CELL_BYTES
-        cells = [scheduler.schedule("outbound", real, now=index * 61) for index in range(50)]
-        self.assertIn(True, {cell.synthetic for cell in cells})
-        self.assertIn(False, {cell.synthetic for cell in cells})
-        for cell in cells:
+        for index in range(300):
+            scheduler.emit_real("outbound", busy, real, now=index * 61)
+        self.assertEqual(scheduler.available_cover("outbound"), 100)
+        covers = [
+            scheduler.allocate_cover("outbound", now=(index + 300) * 61)
+            for index in range(100)
+        ]
+        self.assertEqual({cell.participant_token for cell in covers[:2]}, {busy, quiet})
+        self.assertTrue(all(cell.participant_token == quiet for cell in covers[2:]))
+        self.assertEqual(scheduler.cover_share("outbound"), 0.25)
+        self.assertIsNone(scheduler.allocate_cover("outbound", now=50_000))
+
+    def test_all_registered_wallets_receive_initial_cover_without_compromise_filter(self):
+        scheduler = self.scheduler()
+        tokens = [self.token(index) for index in range(10, 14)]
+        for token in tokens:
+            scheduler.enroll_registered_wallet(token)
+        real = b"r" * pool.CELL_BYTES
+        for index in range(12):
+            scheduler.emit_real("inbound", tokens[0], real, now=index * 61)
+        covers = [
+            scheduler.allocate_cover("inbound", now=2000 + index * 61).participant_token
+            for index in range(4)
+        ]
+        self.assertEqual(set(covers), set(tokens))
+
+    def test_credit_can_be_redeemed_later_and_then_targets_least_observed(self):
+        scheduler = self.scheduler()
+        busy, quiet = self.token(20), self.token(21)
+        scheduler.enroll_registered_wallet(busy)
+        scheduler.enroll_registered_wallet(quiet)
+        real = b"r" * pool.CELL_BYTES
+        for index in range(9):
+            scheduler.emit_real("outbound", busy, real, now=index * 61)
+        covers = [scheduler.allocate_cover("outbound", now=1000 + index * 61) for index in range(3)]
+        self.assertEqual({covers[0].participant_token, covers[1].participant_token}, {busy, quiet})
+        self.assertEqual(covers[2].participant_token, quiet)
+        self.assertEqual(scheduler.available_cover("outbound"), 0)
+
+    def test_wire_cells_are_fixed_size_and_classification_stays_local(self):
+        scheduler = self.scheduler()
+        participant = self.token(30)
+        scheduler.enroll_registered_wallet(participant)
+        real = b"r" * pool.CELL_BYTES
+        genuine = scheduler.emit_real("outbound", participant, real, now=0)
+        scheduler.emit_real("outbound", participant, real, now=61)
+        scheduler.emit_real("outbound", participant, real, now=122)
+        cover = scheduler.allocate_cover("outbound", now=183)
+        for cell in (genuine, cover):
             self.assertEqual(len(cell.serialized()), pool.CELL_BYTES)
             self.assertIsInstance(cell.serialized(), bytes)
+        self.assertIsNone(genuine.cover_authorization)
+        self.assertEqual(len(cover.cover_authorization), pool.OPAQUE_ID_BYTES)
 
-    def test_real_payload_must_be_padded_before_pool_and_cover_never_consumes_it(self):
+    def test_node_rewards_require_valid_receipt_and_cannot_exceed_cover_budget(self):
         scheduler = self.scheduler()
+        participant, node = self.token(40), self.token(41)
+        scheduler.enroll_registered_wallet(participant)
+        real = b"r" * pool.CELL_BYTES
+        for index in range(3):
+            scheduler.emit_real("inbound", participant, real, now=index * 61)
+        cover = scheduler.allocate_cover("inbound", now=500)
+        verifier = lambda direction, node_id, authorization, receipt: receipt == b"valid"
+        rewards = pool.CoverRewardLedger(scheduler, verifier, reward_units_per_cell=7)
         with self.assertRaises(ValueError):
-            scheduler.schedule("outbound", b"short", now=0)
-        for index in range(100):
-            cell = scheduler.schedule("inbound", b"r" * pool.CELL_BYTES, now=index * 61)
-            self.assertEqual(cell.synthetic, not cell.consumed_real)
+            rewards.claim("inbound", node, cover.cover_authorization, b"invalid")
+        self.assertEqual(rewards.claim("inbound", node, cover.cover_authorization, b"valid"), 7)
+        with self.assertRaises(ValueError):
+            rewards.claim("inbound", node, cover.cover_authorization, b"valid")
+        self.assertEqual(rewards.rewarded_cells["inbound"], scheduler.cover_totals["inbound"])
 
-    def test_direction_budget_and_unknown_direction_fail_closed(self):
+    def test_wallet_addresses_unpadded_cells_and_unknown_tokens_fail_closed(self):
         scheduler = self.scheduler()
+        token = self.token(50)
+        scheduler.enroll_registered_wallet(token)
+        with self.assertRaises(ValueError):
+            scheduler.enroll_registered_wallet("0x" + "1" * 40)
+        with self.assertRaises(ValueError):
+            scheduler.emit_real("outbound", token, b"short", now=0)
+        with self.assertRaises(ValueError):
+            scheduler.emit_real("outbound", self.token(51), b"r" * pool.CELL_BYTES, now=0)
+
+    def test_direction_resource_budget_and_unknown_direction_fail_closed(self):
+        scheduler = self.scheduler()
+        token = self.token(60)
+        scheduler.enroll_registered_wallet(token)
         real = b"r" * pool.CELL_BYTES
         for _ in range(pool.MAX_CELLS_PER_DIRECTION_WINDOW):
-            scheduler.schedule("outbound", real, now=1)
+            scheduler.emit_real("outbound", token, real, now=1)
         with self.assertRaises(OverflowError):
-            scheduler.schedule("outbound", real, now=1)
+            scheduler.emit_real("outbound", token, real, now=1)
         with self.assertRaises(ValueError):
-            scheduler.schedule("sideways", real, now=100)
+            scheduler.available_cover("sideways")
 
-    def test_synthetic_work_is_not_production_or_reward_evidence(self):
+    def test_research_does_not_self_authorize_production(self):
         self.assertFalse(pool.production_ready())
 
 
