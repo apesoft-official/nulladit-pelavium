@@ -11,6 +11,7 @@ local metadata and are not serialized into the fixed-size wire cell.
 from collections import deque
 from dataclasses import dataclass
 import hashlib
+import math
 import secrets
 import time
 
@@ -124,9 +125,12 @@ class AccumulatedPoolScheduler:
     def enroll_registered_wallet(self, participant_token, now=None):
         """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
+        now = self._coverage_clock(now)
+        if any(participant_token in self.participants[d] for d in DIRECTIONS):
+            return self.renew_eligibility(participant_token, now)
         for direction in DIRECTIONS:
-            self.participants[direction].setdefault(participant_token, _ParticipantState())
-        return self.renew_eligibility(participant_token, now)
+            self.participants[direction][participant_token] = _ParticipantState()
+        return self._extend_coverage(participant_token, now)
 
     def coverage_limit_seconds(self):
         """Return a two-to-ten-year rolling limit extended by current budget runway."""
@@ -147,11 +151,23 @@ class AccumulatedPoolScheduler:
         self._validate_opaque_id(participant_token, "Participant token")
         if any(participant_token not in self.participants[d] for d in DIRECTIONS):
             raise ValueError("Participant token is not registered for this epoch")
+        now = self._coverage_clock(now)
+        if any(
+            self.participants[d][participant_token].retired
+            or self.participants[d][participant_token].coverage_deadline <= now
+            for d in DIRECTIONS
+        ):
+            raise ValueError("Expired or retired participant must rotate to a new opaque epoch token")
+        return self._extend_coverage(participant_token, now)
+
+    @staticmethod
+    def _coverage_clock(now):
         now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
+        if isinstance(now, bool) or not isinstance(now, (int, float)) or not math.isfinite(now):
             raise ValueError("Invalid eligibility clock")
-        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
-            raise ValueError("Retired participant must rotate to a new opaque epoch token")
+        return now
+
+    def _extend_coverage(self, participant_token, now):
         coverage_deadline = now + self.coverage_limit_seconds()
         for direction in DIRECTIONS:
             state = self.participants[direction][participant_token]
