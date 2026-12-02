@@ -10,6 +10,7 @@ local metadata and are not serialized into the fixed-size wire cell.
 
 from collections import deque
 from dataclasses import dataclass
+import hashlib
 import secrets
 import time
 
@@ -20,6 +21,12 @@ CELL_BYTES = 4096
 OPAQUE_ID_BYTES = 32
 WINDOW_SECONDS = 60
 MAX_CELLS_PER_DIRECTION_WINDOW = 240
+MIN_COVERAGE_LIMIT_SECONDS = 2 * 365 * 24 * 60 * 60
+MAX_COVERAGE_LIMIT_SECONDS = 10 * 365 * 24 * 60 * 60
+BUDGET_EXTENSION_SECONDS_PER_CREDIT = 24 * 60 * 60
+RETIREMENT_DECOY_IDENTITIES = 4
+COVER_AUTHORIZATION_SECONDS = 3_600
+DEFAULT_MAX_REWARDED_COVER_PER_TOKEN_EPOCH = 4
 
 
 @dataclass(frozen=True)
@@ -39,10 +46,26 @@ class ScheduledCell:
 class _ParticipantState:
     real_cells: int = 0
     cover_cells: int = 0
+    coverage_deadline: float = 0
+    retired: bool = False
 
     @property
     def observed_cells(self):
         return self.real_cells + self.cover_cells
+
+
+@dataclass(frozen=True)
+class _CoverAuthorization:
+    participant_token: bytes
+    expires_at: float
+    epoch: int
+
+
+@dataclass(frozen=True)
+class RetirementCohort:
+    commitment: bytes
+    cohort_size: int
+    retired_at: float
 
 
 class AccumulatedPoolScheduler:
@@ -59,7 +82,14 @@ class AccumulatedPoolScheduler:
     25% budget cannot erase arbitrary differences in genuine traffic volume.
     """
 
-    def __init__(self, random_sources=None, random_bytes=None, authorization_bytes=None):
+    def __init__(
+        self,
+        random_sources=None,
+        random_bytes=None,
+        authorization_bytes=None,
+        retirement_bytes=None,
+        epoch=0,
+    ):
         self.random_sources = random_sources or {
             direction: secrets.SystemRandom() for direction in DIRECTIONS
         }
@@ -69,11 +99,17 @@ class AccumulatedPoolScheduler:
             raise ValueError("Directions must not share random-source state")
         self.random_bytes = random_bytes or secrets.token_bytes
         self.authorization_bytes = authorization_bytes or secrets.token_bytes
+        self.retirement_bytes = retirement_bytes or secrets.token_bytes
+        if not isinstance(epoch, int) or epoch < 0:
+            raise ValueError("Epoch must be a non-negative integer")
+        self.epoch = epoch
         self.events = {direction: deque() for direction in DIRECTIONS}
         self.participants = {direction: {} for direction in DIRECTIONS}
         self.real_totals = {direction: 0 for direction in DIRECTIONS}
         self.cover_totals = {direction: 0 for direction in DIRECTIONS}
-        self._reward_authorizations = {direction: set() for direction in DIRECTIONS}
+        self._reward_authorizations = {direction: {} for direction in DIRECTIONS}
+        self.retirements = []
+        self._retirement_members = {}
 
     @staticmethod
     def _validate_opaque_id(value, label):
@@ -85,11 +121,83 @@ class AccumulatedPoolScheduler:
         if not isinstance(real_cell, bytes) or len(real_cell) != CELL_BYTES:
             raise ValueError("Real cell must already be opaque and fixed-size")
 
-    def enroll_registered_wallet(self, participant_token):
-        """Enroll an opaque proof-of-registration token without compromise filtering."""
+    def enroll_registered_wallet(self, participant_token, now=None):
+        """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
         for direction in DIRECTIONS:
             self.participants[direction].setdefault(participant_token, _ParticipantState())
+        return self.renew_eligibility(participant_token, now)
+
+    def coverage_limit_seconds(self):
+        """Return a two-to-ten-year rolling limit extended by current budget runway."""
+        active = sum(
+            not state.retired for state in self.participants["outbound"].values()
+        )
+        if active == 0:
+            return MIN_COVERAGE_LIMIT_SECONDS
+        credits = sum(self.available_cover(direction) for direction in DIRECTIONS)
+        extension = (credits // active) * BUDGET_EXTENSION_SECONDS_PER_CREDIT
+        return min(
+            MAX_COVERAGE_LIMIT_SECONDS,
+            MIN_COVERAGE_LIMIT_SECONDS + extension,
+        )
+
+    def renew_eligibility(self, participant_token, now=None):
+        """Roll coverage forward; budget may extend but never shorten granted time."""
+        self._validate_opaque_id(participant_token, "Participant token")
+        if any(participant_token not in self.participants[d] for d in DIRECTIONS):
+            raise ValueError("Participant token is not registered for this epoch")
+        now = time.monotonic() if now is None else now
+        if not isinstance(now, (int, float)):
+            raise ValueError("Invalid eligibility clock")
+        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
+            raise ValueError("Retired participant must rotate to a new opaque epoch token")
+        coverage_deadline = now + self.coverage_limit_seconds()
+        for direction in DIRECTIONS:
+            state = self.participants[direction][participant_token]
+            state.coverage_deadline = max(state.coverage_deadline, coverage_deadline)
+        return self.participants["outbound"][participant_token].coverage_deadline
+
+    def retire_expired(self, now=None):
+        """Retire each expired real token with four hidden synthetic identities."""
+        now = time.monotonic() if now is None else now
+        if not isinstance(now, (int, float)):
+            raise ValueError("Invalid retirement clock")
+        cohorts = []
+        states = self.participants["outbound"]
+        expired = sorted(
+            token
+            for token, state in states.items()
+            if not state.retired and state.coverage_deadline <= now
+        )
+        for token in expired:
+            decoys = []
+            for _ in range(RETIREMENT_DECOY_IDENTITIES):
+                decoy = self.retirement_bytes(OPAQUE_ID_BYTES)
+                self._validate_opaque_id(decoy, "Retirement decoy")
+                if decoy == token or decoy in decoys or decoy in states:
+                    raise ValueError("Retirement decoy generator repeated an identity")
+                decoys.append(decoy)
+            members = tuple(sorted([token, *decoys]))
+            nonce = self.retirement_bytes(OPAQUE_ID_BYTES)
+            self._validate_opaque_id(nonce, "Retirement nonce")
+            commitment = hashlib.sha256(
+                b"PELAVIUM:RETIREMENT-COHORT:V1"
+                + self.epoch.to_bytes(8, "big")
+                + b"".join(members)
+                + nonce
+            ).digest()
+            for direction in DIRECTIONS:
+                self.participants[direction][token].retired = True
+            cohort = RetirementCohort(
+                commitment=commitment,
+                cohort_size=1 + RETIREMENT_DECOY_IDENTITIES,
+                retired_at=now,
+            )
+            self.retirements.append(cohort)
+            self._retirement_members[commitment] = members
+            cohorts.append(cohort)
+        return cohorts
 
     def _bounded(self, direction, now):
         if direction not in DIRECTIONS:
@@ -111,6 +219,7 @@ class AccumulatedPoolScheduler:
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
         now = time.monotonic() if now is None else now
+        self.renew_eligibility(participant_token, now)
         self._bounded(direction, now)
         state.real_cells += 1
         self.real_totals[direction] += 1
@@ -127,22 +236,37 @@ class AccumulatedPoolScheduler:
         """Spend one credit across every registered token, without exclusions."""
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
+        now = time.monotonic() if now is None else now
+        if not isinstance(now, (int, float)):
+            raise ValueError("Invalid scheduler clock")
+        self.retire_expired(now)
         states = self.participants[direction]
         if not states:
             raise ValueError("At least one registered participant is required")
         if self.available_cover(direction) == 0:
             return None
 
-        never_covered = [token for token, state in states.items() if state.cover_cells == 0]
+        eligible_states = {
+            token: state
+            for token, state in states.items()
+            if not state.retired and state.coverage_deadline > now
+        }
+        if not eligible_states:
+            return None
+
+        never_covered = [
+            token for token, state in eligible_states.items() if state.cover_cells == 0
+        ]
         if never_covered:
             candidates = sorted(never_covered)
         else:
-            lowest = min(state.observed_cells for state in states.values())
+            lowest = min(state.observed_cells for state in eligible_states.values())
             candidates = sorted(
-                token for token, state in states.items() if state.observed_cells == lowest
+                token
+                for token, state in eligible_states.items()
+                if state.observed_cells == lowest
             )
         chosen = self.random_sources[direction].choice(candidates)
-        now = time.monotonic() if now is None else now
         self._bounded(direction, now)
         wire = self.random_bytes(CELL_BYTES)
         authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
@@ -153,19 +277,26 @@ class AccumulatedPoolScheduler:
             raise ValueError("Cover authorization generator repeated a value")
         states[chosen].cover_cells += 1
         self.cover_totals[direction] += 1
-        self._reward_authorizations[direction].add(authorization)
+        self._reward_authorizations[direction][authorization] = _CoverAuthorization(
+            participant_token=chosen,
+            expires_at=now + COVER_AUTHORIZATION_SECONDS,
+            epoch=self.epoch,
+        )
         return ScheduledCell(wire, True, False, chosen, authorization)
 
-    def consume_reward_authorization(self, direction, authorization):
+    def consume_reward_authorization(self, direction, authorization, now=None):
         """Atomically consume one issued synthetic-cell reward authorization."""
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
         self._validate_opaque_id(authorization, "Cover authorization")
+        now = time.monotonic() if now is None else now
+        if not isinstance(now, (int, float)):
+            raise ValueError("Invalid reward clock")
         issued = self._reward_authorizations[direction]
-        if authorization not in issued:
-            return False
-        issued.remove(authorization)
-        return True
+        record = issued.pop(authorization, None)
+        if record is None or record.expires_at <= now:
+            return None
+        return record
 
     def cover_share(self, direction):
         if direction not in DIRECTIONS:
@@ -177,7 +308,13 @@ class AccumulatedPoolScheduler:
 class CoverRewardLedger:
     """Cap node reward claims to scheduled cover with verified delivery receipts."""
 
-    def __init__(self, scheduler, verify_delivery_receipt, reward_units_per_cell=1):
+    def __init__(
+        self,
+        scheduler,
+        verify_delivery_receipt,
+        reward_units_per_cell=1,
+        max_rewarded_cover_per_token_epoch=None,
+    ):
         if not callable(verify_delivery_receipt):
             raise ValueError("A delivery-receipt verifier is required")
         if not isinstance(reward_units_per_cell, int) or reward_units_per_cell <= 0:
@@ -185,16 +322,43 @@ class CoverRewardLedger:
         self.scheduler = scheduler
         self.verify_delivery_receipt = verify_delivery_receipt
         self.reward_units_per_cell = reward_units_per_cell
+        self.max_rewarded_cover_per_token_epoch = (
+            DEFAULT_MAX_REWARDED_COVER_PER_TOKEN_EPOCH
+            if max_rewarded_cover_per_token_epoch is None
+            else max_rewarded_cover_per_token_epoch
+        )
+        if (
+            not isinstance(self.max_rewarded_cover_per_token_epoch, int)
+            or self.max_rewarded_cover_per_token_epoch <= 0
+        ):
+            raise ValueError("Per-token epoch reward cap must be a positive integer")
         self.rewarded_cells = {direction: 0 for direction in DIRECTIONS}
+        self.rewarded_by_token_epoch = {}
 
-    def claim(self, direction, node_id, authorization, signed_receipt):
+    def claim(self, direction, node_id, authorization, signed_receipt, now=None):
         self.scheduler._validate_opaque_id(node_id, "Node id")
         self.scheduler._validate_opaque_id(authorization, "Cover authorization")
-        if not self.verify_delivery_receipt(direction, node_id, authorization, signed_receipt):
+        now = time.monotonic() if now is None else now
+        record = self.scheduler._reward_authorizations.get(direction, {}).get(authorization)
+        if record is None or record.expires_at <= now:
+            self.scheduler.consume_reward_authorization(direction, authorization, now)
+            raise ValueError("Unknown, replayed or expired cover authorization")
+        if not self.verify_delivery_receipt(
+            direction,
+            node_id,
+            authorization,
+            record.participant_token,
+            signed_receipt,
+        ):
             raise ValueError("Invalid synthetic delivery receipt")
-        if not self.scheduler.consume_reward_authorization(direction, authorization):
+        key = (direction, record.epoch, record.participant_token)
+        if self.rewarded_by_token_epoch.get(key, 0) >= self.max_rewarded_cover_per_token_epoch:
+            raise ValueError("Per-token epoch cover-reward cap exhausted")
+        consumed = self.scheduler.consume_reward_authorization(direction, authorization, now)
+        if consumed is None:
             raise ValueError("Unknown or replayed cover authorization")
         self.rewarded_cells[direction] += 1
+        self.rewarded_by_token_epoch[key] = self.rewarded_by_token_epoch.get(key, 0) + 1
         if self.rewarded_cells[direction] > self.scheduler.cover_totals[direction]:
             raise AssertionError("Rewarded cover exceeded the synthetic-cell budget")
         return self.reward_units_per_cell
