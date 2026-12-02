@@ -35,6 +35,12 @@ An opaque token is not automatically anonymous. Production requires unlinkable i
 
 Equal length and fair allocation are not anonymity proofs. Timing, routes, TLS records, source addresses, eligibility changes, errors, retransmission, endpoint behavior, compromised relays and low-traffic periods may still classify cells. Production claims require adversarial classifier tests against complete wire captures and independent review.
 
+## Data minimization and retention assumptions
+
+The isolated experiment processes only synthetic 32-byte participant tokens, per-direction aggregate counters, 32-byte cover authorizations, synthetic node identifiers and test delivery receipts. Their purposes are limited to fair scheduling, budget enforcement, replay rejection and capped reward accounting. It does not process message content, real wallet addresses, IP addresses, contacts, device identifiers or locations.
+
+A production design must expire participant tokens and fairness counters at a documented epoch boundary, retain consumed authorization commitments only for the bounded reward-dispute and replay window, and delete raw receipts when settlement and any valid preservation duty end. Access must be purpose-limited and auditable. Whether production receipt processing or traffic measurement engages Canadian privacy, interception, record-retention, tax or payment obligations requires qualified Canadian legal review; this research model is not that approval.
+
 ## Resource and staging boundary
 
 - Maximum 240 emitted cells per direction in a 60-second isolated research window.
