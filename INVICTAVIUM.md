@@ -18,3 +18,8 @@ Default: zero new contracts. Off-chain independent identity, recovery, encryptio
 - https://www.rfc-editor.org/rfc/rfc9162.html
 
 Research roadmap: establish threat model; audit existing boundaries; design independent identity and recovery; prototype in isolation; verify VESTIGIUM prerequisite; independent review; governance decision; only then consider production integration.
+
+
+## Complexity and observational-uncertainty thesis
+
+The [P = NP and observational-uncertainty research thesis](research/INVICTAVIUM-P-NP-OBSERVATIONAL-UNCERTAINTY.md) examines what P = NP would and would not imply for cryptology and formalizes the decoy-envelope hypothesis as a measurable traffic-analysis question. It is conceptual, literature-based research only; it reports no deployment or security certification.
