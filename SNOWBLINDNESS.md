@@ -30,6 +30,14 @@ The intended observer sees a stream of envelopes whose origin and purpose are di
 "Waiting to be read" means waiting for authorized recipient retrieval. It does not mean that ordinary accounts or untrusted nodes may enumerate or read the pool. Pool access must remain recipient-scoped, consistent with the access boundaries in the [PELAVIUM constitution](CONSTITUTION.md).
 
 
+## PELAVIUM v1 isolated 25% bidirectional cover candidate
+
+The v1 research candidate makes an independent Bernoulli decision for each active transmission opportunity in each direction: outbound submission uses synthetic cover with probability 0.25, and inbound discovery independently uses synthetic cover with probability 0.25. This is an expected probability, not exactly one quarter of every finite batch. Quiet periods are not filled to a constant rate by this model.
+
+The executable model uses fixed 4,096-byte opaque cells, separate random-source state per direction, a 240-cell per-direction 60-second research cap, and no serialized genuine/synthetic label. It refuses unpadded genuine cells and does not count synthetic cells as genuine service or mining evidence. See [PELAVIUM v1 Shielded Pool](PELAVIUM-V1-SHIELDED-POOL.md) and [the tests](tests/test_pelavium_v1.py).
+
+Equal size is not an anonymity proof. Timing, routes, TLS records, failures, retransmission and endpoint behavior remain classifier inputs. The model is isolated synthetic research and is not Frankfurt, NODSEL or production integration.
+
 ## Bidirectional 50/50 amount-randomization hypothesis
 
 For every synthetic outgoing submission and every synthetic incoming discovery in the offline research model, make a fresh independent fair-coin decision: with probability 1/2, replace the event's abstract amount with a random draw from the configured valid domain; otherwise retain its synthetic baseline amount. Use the same rule in both directions. Do not serialize or expose the randomization decision. This is a per-event probability, not a claim that precisely half of each finite batch or half of all network traffic will be synthetic.

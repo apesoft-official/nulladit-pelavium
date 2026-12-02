@@ -8,7 +8,7 @@ Encryption protects message contents, but communication patterns can reveal rela
 
 ## Snowblindness: pooled envelopes and cover traffic
 
-[Snowblindness](SNOWBLINDNESS.md) is a PELAVIUM research concept for mixing real encrypted messages with node- and wallet-generated decoy envelopes to reduce traffic-analysis confidence about human communication patterns. The envelope pool is deferred and not deployed; the concept is not an anonymity guarantee or a post-quantum deployment claim.
+[Snowblindness](SNOWBLINDNESS.md) is a PELAVIUM research concept for mixing real encrypted messages with node- and wallet-generated decoy envelopes to reduce traffic-analysis confidence about human communication patterns. The envelope pool is deferred and not deployed; the concept is not an anonymity guarantee or a post-quantum deployment claim. The [PELAVIUM v1 shielded-pool model](PELAVIUM-V1-SHIELDED-POOL.md) now provides a reproducible isolated 25% bidirectional cover scheduler, but it is not integrated with a live client, gateway, node, NODSEL or production release.
 
 ## Research programme
 - Hybrid elliptic-curve and lattice-based cryptography; explicit classical and quantum threat models.
