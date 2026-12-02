@@ -30,13 +30,17 @@ The intended observer sees a stream of envelopes whose origin and purpose are di
 "Waiting to be read" means waiting for authorized recipient retrieval. It does not mean that ordinary accounts or untrusted nodes may enumerate or read the pool. Pool access must remain recipient-scoped, consistent with the access boundaries in the [PELAVIUM constitution](CONSTITUTION.md).
 
 
-## PELAVIUM v1 isolated 25% bidirectional cover candidate
+## PELAVIUM v1 accumulated 25% pool-cover candidate
 
-The v1 research candidate makes an independent Bernoulli decision for each active transmission opportunity in each direction: outbound submission uses synthetic cover with probability 0.25, and inbound discovery independently uses synthetic cover with probability 0.25. This is an expected probability, not exactly one quarter of every finite batch. Quiet periods are not filled to a constant rate by this model.
+The revised v1 research candidate uses a pool-wide budget instead of making cover proportional to a wallet's current activity. Every three genuine cells accrue one synthetic authorization, keeping synthetic cells at or below 25% of combined emitted traffic. Unspent capacity carries into later quiet periods.
 
-The executable model uses fixed 4,096-byte opaque cells, separate random-source state per direction, a 240-cell per-direction 60-second research cap, and no serialized genuine/synthetic label. It refuses unpadded genuine cells and does not count synthetic cells as genuine service or mining evidence. See [PELAVIUM v1 Shielded Pool](PELAVIUM-V1-SHIELDED-POOL.md) and [the tests](tests/test_pelavium_v1.py).
+All registered wallets remain in the allocation set through opaque registration-epoch tokens, including accounts that may be compromised. As budget accrues, every token receives initial cover; later cover targets the least-observed token with randomized tie-breaking. This reduces avoidable skew but cannot make arbitrarily different genuine rates identical under a fixed 25% budget.
 
-Equal size is not an anonymity proof. Timing, routes, TLS records, failures, retransmission and endpoint behavior remain classifier inputs. The model is isolated synthetic research and is not Frankfurt, NODSEL or production integration.
+Each scheduled cover cell receives a unique reward authorization. A node reward requires a verified, replay-resistant delivery receipt and rewarded cover can never exceed scheduled cover. The production receipt signature, expiry, witness policy, NULL22 rate and governance authority remain undefined and unapproved. This is a proposed separate cover-service category, not genuine-message Proof-of-Service.
+
+The executable model uses fixed 4,096-byte opaque cells, separate per-direction state, a 240-cell per-direction 60-second research cap, no serialized classification marker, and fail-closed reward authorization consumption. See [PELAVIUM v1 Shielded Pool](PELAVIUM-V1-SHIELDED-POOL.md) and [the tests](tests/test_pelavium_v1.py).
+
+Equal size, fair allocation and bounded rewards are not anonymity proofs. Timing, routes, source addresses, TLS records, failures, retransmission and endpoint behavior remain classifier inputs. The model is isolated synthetic research and is not Frankfurt, NODSEL, mining or production integration.
 
 ## Bidirectional 50/50 amount-randomization hypothesis
 
