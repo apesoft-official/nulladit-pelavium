@@ -190,6 +190,7 @@ class AccumulatedPoolScheduler:
         """Retire each expired real token with four hidden synthetic identities."""
         now = self._validate_clock(now)
         pending = []
+        batch_decoys = set()
         states = self.participants["outbound"]
         expired = sorted(
             token
@@ -201,8 +202,9 @@ class AccumulatedPoolScheduler:
             for _ in range(RETIREMENT_DECOY_IDENTITIES):
                 decoy = self.retirement_bytes(OPAQUE_ID_BYTES)
                 self._validate_opaque_id(decoy, "Retirement decoy")
-                if decoy == token or decoy in decoys or decoy in states:
+                if decoy in states or decoy in batch_decoys:
                     raise ValueError("Retirement decoy generator repeated an identity")
+                batch_decoys.add(decoy)
                 decoys.append(decoy)
             members = tuple(sorted([token, *decoys]))
             nonce = self.retirement_bytes(OPAQUE_ID_BYTES)
