@@ -113,8 +113,8 @@ class AccumulatedPoolScheduler:
         self.random_bytes = random_bytes or secrets.token_bytes
         self.authorization_bytes = authorization_bytes or secrets.token_bytes
         self.retirement_bytes = retirement_bytes or secrets.token_bytes
-        if not isinstance(epoch, int) or epoch < 0:
-            raise ValueError("Epoch must be a non-negative integer")
+        if type(epoch) is not int or not 0 <= epoch < (1 << 64):
+            raise ValueError("Epoch must be a non-negative integer fitting unsigned 64 bits")
         self.epoch = epoch
         self.events = {direction: deque() for direction in DIRECTIONS}
         self.participants = {direction: {} for direction in DIRECTIONS}
