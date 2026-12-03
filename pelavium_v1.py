@@ -9,6 +9,7 @@ local metadata and are not serialized into the fixed-size wire cell.
 """
 
 from collections import deque
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import wraps
 from threading import RLock
@@ -103,16 +104,21 @@ class AccumulatedPoolScheduler:
         epoch=0,
     ):
         self._scheduler_lock = RLock()
-        self.random_sources = random_sources or {
-            direction: secrets.SystemRandom() for direction in DIRECTIONS
-        }
-        if set(self.random_sources) != set(DIRECTIONS):
+        if random_sources is None:
+            random_sources = {
+                direction: secrets.SystemRandom() for direction in DIRECTIONS
+            }
+        if not isinstance(random_sources, Mapping) or set(random_sources) != set(DIRECTIONS):
             raise ValueError("Independent random source required per direction")
+        self.random_sources = dict(random_sources)
         if self.random_sources["outbound"] is self.random_sources["inbound"]:
             raise ValueError("Directions must not share random-source state")
-        self.random_bytes = random_bytes or secrets.token_bytes
-        self.authorization_bytes = authorization_bytes or secrets.token_bytes
-        self.retirement_bytes = retirement_bytes or secrets.token_bytes
+        if any(not callable(getattr(source, "choice", None))
+               for source in self.random_sources.values()):
+            raise ValueError("Random sources must provide a callable choice")
+        self.random_bytes = self._resolve_byte_source(random_bytes)
+        self.authorization_bytes = self._resolve_byte_source(authorization_bytes)
+        self.retirement_bytes = self._resolve_byte_source(retirement_bytes)
         if type(epoch) is not int or not 0 <= epoch < (1 << 64):
             raise ValueError("Epoch must be a non-negative integer fitting unsigned 64 bits")
         self.epoch = epoch
@@ -123,6 +129,15 @@ class AccumulatedPoolScheduler:
         self._reward_authorizations = {direction: {} for direction in DIRECTIONS}
         self.retirements = []
         self._retirement_members = {}
+
+    @staticmethod
+    def _resolve_byte_source(source):
+        """Use defaults only when omitted; reject malformed fixture configuration."""
+        if source is None:
+            return secrets.token_bytes
+        if not callable(source):
+            raise ValueError("Byte source must be callable")
+        return source
 
     @staticmethod
     def _validate_opaque_id(value, label):
