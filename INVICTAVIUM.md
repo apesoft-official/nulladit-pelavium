@@ -18,3 +18,10 @@ Default: zero new contracts. Off-chain independent identity, recovery, encryptio
 - https://www.rfc-editor.org/rfc/rfc9162.html
 
 Research roadmap: establish threat model; audit existing boundaries; design independent identity and recovery; prototype in isolation; verify VESTIGIUM prerequisite; independent review; governance decision; only then consider production integration.
+
+
+## Complexity and observational-uncertainty thesis
+
+The [P = NP and observational-uncertainty research thesis](research/INVICTAVIUM-P-NP-OBSERVATIONAL-UNCERTAINTY.md) examines what P = NP would and would not imply for cryptology and formalizes the decoy-envelope hypothesis as a measurable traffic-analysis question. It is conceptual, literature-based research only; it reports no deployment or security certification.
+
+The first reproducible temporal count-only cover-allocation baseline is documented in [PELAVIUM temporal cover allocation](research/experiments/PELAVIUM-TEMPORAL-COVER-BASELINE.md), with its runnable simulation at [pelavium_temporal_counts.py](research/experiments/pelavium_temporal_counts.py). It is synthetic research only and does not establish deployed privacy.
