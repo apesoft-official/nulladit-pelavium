@@ -11,6 +11,7 @@ local metadata and are not serialized into the fixed-size wire cell.
 from collections import deque
 from dataclasses import dataclass
 import hashlib
+import math
 import secrets
 import time
 
@@ -121,9 +122,22 @@ class AccumulatedPoolScheduler:
         if not isinstance(real_cell, bytes) or len(real_cell) != CELL_BYTES:
             raise ValueError("Real cell must already be opaque and fixed-size")
 
+    @staticmethod
+    def _validate_clock(now):
+        """Resolve a finite scheduler clock before changing research state."""
+        now = time.monotonic() if now is None else now
+        try:
+            valid = type(now) in (int, float) and math.isfinite(now)
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError("Invalid scheduler clock")
+        return now
+
     def enroll_registered_wallet(self, participant_token, now=None):
         """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
+        now = self._validate_clock(now)
         for direction in DIRECTIONS:
             self.participants[direction].setdefault(participant_token, _ParticipantState())
         return self.renew_eligibility(participant_token, now)
@@ -147,9 +161,7 @@ class AccumulatedPoolScheduler:
         self._validate_opaque_id(participant_token, "Participant token")
         if any(participant_token not in self.participants[d] for d in DIRECTIONS):
             raise ValueError("Participant token is not registered for this epoch")
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid eligibility clock")
+        now = self._validate_clock(now)
         if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
             raise ValueError("Retired participant must rotate to a new opaque epoch token")
         coverage_deadline = now + self.coverage_limit_seconds()
@@ -160,9 +172,7 @@ class AccumulatedPoolScheduler:
 
     def retire_expired(self, now=None):
         """Retire each expired real token with four hidden synthetic identities."""
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid retirement clock")
+        now = self._validate_clock(now)
         cohorts = []
         states = self.participants["outbound"]
         expired = sorted(
@@ -202,8 +212,7 @@ class AccumulatedPoolScheduler:
     def _bounded(self, direction, now):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid scheduler clock")
+        now = self._validate_clock(now)
         events = self.events[direction]
         while events and events[0] <= now - WINDOW_SECONDS:
             events.popleft()
@@ -218,7 +227,7 @@ class AccumulatedPoolScheduler:
         state = self.participants.get(direction, {}).get(participant_token)
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
-        now = time.monotonic() if now is None else now
+        now = self._validate_clock(now)
         # Reject retired tokens before reserving capacity. Only successfully
         # admitted cells may renew coverage; a full window must not extend it.
         if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
@@ -240,9 +249,7 @@ class AccumulatedPoolScheduler:
         """Spend one credit across every registered token, without exclusions."""
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid scheduler clock")
+        now = self._validate_clock(now)
         self.retire_expired(now)
         states = self.participants[direction]
         if not states:
