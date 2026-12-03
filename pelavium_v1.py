@@ -225,15 +225,17 @@ class AccumulatedPoolScheduler:
         now = self._validate_clock(now)
         pending = []
         batch_decoys = set()
-        # Reuse the existing in-memory research records; no new retention.
-        recorded_members = {member for members in self._retirement_members.values()
-                            for member in members}
         states = self.participants["outbound"]
         expired = sorted(
             token
             for token, state in states.items()
             if not state.retired and state.coverage_deadline <= now
         )
+        if not expired:
+            return []
+        # Reuse the existing in-memory research records; no new retention.
+        recorded_members = {member for members in self._retirement_members.values()
+                            for member in members}
         for token in expired:
             decoys = []
             for _ in range(RETIREMENT_DECOY_IDENTITIES):
