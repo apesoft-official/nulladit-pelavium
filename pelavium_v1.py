@@ -175,9 +175,11 @@ class AccumulatedPoolScheduler:
         """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
         now = self._validate_clock(now)
+        if any(participant_token in self.participants[d] for d in DIRECTIONS):
+            return self.renew_eligibility(participant_token, now)
         for direction in DIRECTIONS:
-            self.participants[direction].setdefault(participant_token, _ParticipantState())
-        return self.renew_eligibility(participant_token, now)
+            self.participants[direction][participant_token] = _ParticipantState()
+        return self._extend_eligibility(participant_token, now)
 
     @_serialized_scheduler
     def coverage_limit_seconds(self):
@@ -198,11 +200,19 @@ class AccumulatedPoolScheduler:
     def renew_eligibility(self, participant_token, now=None):
         """Roll coverage forward; budget may extend but never shorten granted time."""
         self._validate_opaque_id(participant_token, "Participant token")
+        now = self._validate_clock(now)
+        self._require_live_participant(participant_token, now)
+        return self._extend_eligibility(participant_token, now)
+
+    def _require_live_participant(self, participant_token, now):
         if any(participant_token not in self.participants[d] for d in DIRECTIONS):
             raise ValueError("Participant token is not registered for this epoch")
-        now = self._validate_clock(now)
-        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
-            raise ValueError("Retired participant must rotate to a new opaque epoch token")
+        if any(self.participants[d][participant_token].retired or
+               self.participants[d][participant_token].coverage_deadline <= now
+               for d in DIRECTIONS):
+            raise ValueError("Expired or retired participant must rotate to a new opaque epoch token")
+
+    def _extend_eligibility(self, participant_token, now):
         coverage_deadline = now + self.coverage_limit_seconds()
         for direction in DIRECTIONS:
             state = self.participants[direction][participant_token]
@@ -284,15 +294,12 @@ class AccumulatedPoolScheduler:
         self._validate_opaque_id(participant_token, "Participant token")
         self._validate_cell(real_cell)
         now = self._validate_admission_clock(direction, now)
-        state = self.participants[direction].get(participant_token)
-        if state is None:
-            raise ValueError("Participant token is not registered for this epoch")
-        # Reject retired tokens before reserving capacity. Only successfully
-        # admitted cells may renew coverage; a full window must not extend it.
-        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
-            raise ValueError("Retired participant must rotate to a new opaque epoch token")
+        # Expiry is effective at the deadline, not only after a retirement sweep.
+        # Reject before reserving capacity or extending either directional lease.
+        self._require_live_participant(participant_token, now)
+        state = self.participants[direction][participant_token]
         self._bounded(direction, now)
-        self.renew_eligibility(participant_token, now)
+        self._extend_eligibility(participant_token, now)
         state.real_cells += 1
         self.real_totals[direction] += 1
         return ScheduledCell(real_cell, False, True, participant_token)
