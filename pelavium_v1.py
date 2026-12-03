@@ -102,8 +102,16 @@ class AccumulatedPoolScheduler:
         authorization_bytes=None,
         retirement_bytes=None,
         epoch=0,
+        *,
+        messaging_only=False,
     ):
         self._scheduler_lock = RLock()
+        # Legacy reward fixtures remain separate research; no production approval.
+        if type(messaging_only) is not bool:
+            raise ValueError("Messaging-only mode must be a boolean")
+        if messaging_only and authorization_bytes is not None:
+            raise ValueError("Messaging-only mode cannot configure a reward byte source")
+        self._messaging_only = messaging_only
         if random_sources is None:
             random_sources = {
                 direction: secrets.SystemRandom() for direction in DIRECTIONS
@@ -117,7 +125,8 @@ class AccumulatedPoolScheduler:
                for source in self.random_sources.values()):
             raise ValueError("Random sources must provide a callable choice")
         self.random_bytes = self._resolve_byte_source(random_bytes)
-        self.authorization_bytes = self._resolve_byte_source(authorization_bytes)
+        self.authorization_bytes = (None if messaging_only else
+                                    self._resolve_byte_source(authorization_bytes))
         self.retirement_bytes = self._resolve_byte_source(retirement_bytes)
         if type(epoch) is not int or not 0 <= epoch < (1 << 64):
             raise ValueError("Epoch must be a non-negative integer fitting unsigned 64 bits")
@@ -338,20 +347,23 @@ class AccumulatedPoolScheduler:
         if chosen not in offered:
             raise ValueError("Selector returned a token outside its offered candidates")
         wire = self.random_bytes(CELL_BYTES)
-        authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
         if not isinstance(wire, bytes) or len(wire) != CELL_BYTES:
             raise ValueError("Cover generator returned invalid cell")
-        self._validate_opaque_id(authorization, "Cover authorization")
-        if authorization in self._reward_authorizations[direction]:
-            raise ValueError("Cover authorization generator repeated a value")
+        authorization = None
+        if not self._messaging_only:
+            authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
+            self._validate_opaque_id(authorization, "Cover authorization")
+            if authorization in self._reward_authorizations[direction]:
+                raise ValueError("Cover authorization generator repeated a value")
         self._bounded(direction, now)
         states[chosen].cover_cells += 1
         self.cover_totals[direction] += 1
-        self._reward_authorizations[direction][authorization] = _CoverAuthorization(
-            participant_token=chosen,
-            expires_at=now + COVER_AUTHORIZATION_SECONDS,
-            epoch=self.epoch,
-        )
+        if not self._messaging_only:
+            self._reward_authorizations[direction][authorization] = _CoverAuthorization(
+                participant_token=chosen,
+                expires_at=now + COVER_AUTHORIZATION_SECONDS,
+                epoch=self.epoch,
+            )
         return ScheduledCell(wire, True, False, chosen, authorization)
 
     def consume_reward_authorization(self, direction, authorization, now=None):
@@ -386,6 +398,8 @@ class CoverRewardLedger:
         reward_units_per_cell=1,
         max_rewarded_cover_per_token_epoch=None,
     ):
+        if scheduler._messaging_only:
+            raise ValueError("Reward ledger is disabled in messaging-only mode")
         if not callable(verify_delivery_receipt):
             raise ValueError("A delivery-receipt verifier is required")
         if not isinstance(reward_units_per_cell, int) or reward_units_per_cell <= 0:
