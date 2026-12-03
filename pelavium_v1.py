@@ -189,7 +189,7 @@ class AccumulatedPoolScheduler:
     def retire_expired(self, now=None):
         """Retire each expired real token with four hidden synthetic identities."""
         now = self._validate_clock(now)
-        cohorts = []
+        pending = []
         states = self.participants["outbound"]
         expired = sorted(
             token
@@ -213,17 +213,19 @@ class AccumulatedPoolScheduler:
                 + b"".join(members)
                 + nonce
             ).digest()
-            for direction in DIRECTIONS:
-                self.participants[direction][token].retired = True
             cohort = RetirementCohort(
                 commitment=commitment,
                 cohort_size=1 + RETIREMENT_DECOY_IDENTITIES,
                 retired_at=now,
             )
+            pending.append((token, cohort, members))
+        # Validate the complete batch before committing any retirement state.
+        for token, cohort, members in pending:
+            for direction in DIRECTIONS:
+                self.participants[direction][token].retired = True
             self.retirements.append(cohort)
-            self._retirement_members[commitment] = members
-            cohorts.append(cohort)
-        return cohorts
+            self._retirement_members[cohort.commitment] = members
+        return [cohort for _, cohort, _ in pending]
 
     def _validate_admission_clock(self, direction, now):
         if direction not in DIRECTIONS:
