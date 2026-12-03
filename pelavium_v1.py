@@ -209,16 +209,23 @@ class AccumulatedPoolScheduler:
             cohorts.append(cohort)
         return cohorts
 
-    def _bounded(self, direction, now):
+    def _bounded(self, direction, now, *, reserve=True):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
         now = self._validate_clock(now)
         events = self.events[direction]
-        while events and events[0] <= now - WINDOW_SECONDS:
-            events.popleft()
-        if len(events) >= MAX_CELLS_PER_DIRECTION_WINDOW:
+        # Keep admission checks read-only until a cell has passed validation.
+        expired = 0
+        for timestamp in events:
+            if timestamp > now - WINDOW_SECONDS:
+                break
+            expired += 1
+        if len(events) - expired >= MAX_CELLS_PER_DIRECTION_WINDOW:
             raise OverflowError("PELAVIUM direction budget exhausted")
-        events.append(now)
+        if reserve:
+            for _ in range(expired):
+                events.popleft()
+            events.append(now)
 
     def emit_real(self, direction, participant_token, real_cell, now=None):
         """Account for and emit one genuine fixed-size pool cell."""
@@ -277,8 +284,8 @@ class AccumulatedPoolScheduler:
                 for token, state in eligible_states.items()
                 if state.observed_cells == lowest
             )
+        self._bounded(direction, now, reserve=False)
         chosen = self.random_sources[direction].choice(candidates)
-        self._bounded(direction, now)
         wire = self.random_bytes(CELL_BYTES)
         authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
         if not isinstance(wire, bytes) or len(wire) != CELL_BYTES:
@@ -286,6 +293,7 @@ class AccumulatedPoolScheduler:
         self._validate_opaque_id(authorization, "Cover authorization")
         if authorization in self._reward_authorizations[direction]:
             raise ValueError("Cover authorization generator repeated a value")
+        self._bounded(direction, now)
         states[chosen].cover_cells += 1
         self.cover_totals[direction] += 1
         self._reward_authorizations[direction][authorization] = _CoverAuthorization(
