@@ -330,7 +330,13 @@ class AccumulatedPoolScheduler:
                 if state.observed_cells == lowest
             )
         self._bounded(direction, now, reserve=False)
-        chosen = self.random_sources[direction].choice(candidates)
+        # Fixture selectors must return an element of the offered sequence.
+        # Freeze the offered values so a callback cannot mutate the validation set.
+        offered = tuple(candidates)
+        chosen = self.random_sources[direction].choice(offered)
+        self._validate_opaque_id(chosen, "Selected participant token")
+        if chosen not in offered:
+            raise ValueError("Selector returned a token outside its offered candidates")
         wire = self.random_bytes(CELL_BYTES)
         authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
         if not isinstance(wire, bytes) or len(wire) != CELL_BYTES:
