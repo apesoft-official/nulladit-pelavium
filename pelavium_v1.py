@@ -10,6 +10,8 @@ local metadata and are not serialized into the fixed-size wire cell.
 
 from collections import deque
 from dataclasses import dataclass
+from functools import wraps
+from threading import RLock
 import hashlib
 import math
 import secrets
@@ -69,6 +71,15 @@ class RetirementCohort:
     retired_at: float
 
 
+def _serialized_scheduler(method):
+    """Serialize ordinary scheduler operations within one research instance."""
+    @wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._scheduler_lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
 class AccumulatedPoolScheduler:
     """Allocate a hard-capped, pool-wide cover budget across all registrations.
 
@@ -91,6 +102,7 @@ class AccumulatedPoolScheduler:
         retirement_bytes=None,
         epoch=0,
     ):
+        self._scheduler_lock = RLock()
         self.random_sources = random_sources or {
             direction: secrets.SystemRandom() for direction in DIRECTIONS
         }
@@ -134,6 +146,7 @@ class AccumulatedPoolScheduler:
             raise ValueError("Invalid scheduler clock")
         return now
 
+    @_serialized_scheduler
     def enroll_registered_wallet(self, participant_token, now=None):
         """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
@@ -142,6 +155,7 @@ class AccumulatedPoolScheduler:
             self.participants[direction].setdefault(participant_token, _ParticipantState())
         return self.renew_eligibility(participant_token, now)
 
+    @_serialized_scheduler
     def coverage_limit_seconds(self):
         """Return a two-to-ten-year rolling limit extended by current budget runway."""
         active = sum(
@@ -156,6 +170,7 @@ class AccumulatedPoolScheduler:
             MIN_COVERAGE_LIMIT_SECONDS + extension,
         )
 
+    @_serialized_scheduler
     def renew_eligibility(self, participant_token, now=None):
         """Roll coverage forward; budget may extend but never shorten granted time."""
         self._validate_opaque_id(participant_token, "Participant token")
@@ -170,6 +185,7 @@ class AccumulatedPoolScheduler:
             state.coverage_deadline = max(state.coverage_deadline, coverage_deadline)
         return self.participants["outbound"][participant_token].coverage_deadline
 
+    @_serialized_scheduler
     def retire_expired(self, now=None):
         """Retire each expired real token with four hidden synthetic identities."""
         now = self._validate_clock(now)
@@ -227,6 +243,7 @@ class AccumulatedPoolScheduler:
                 events.popleft()
             events.append(now)
 
+    @_serialized_scheduler
     def emit_real(self, direction, participant_token, real_cell, now=None):
         """Account for and emit one genuine fixed-size pool cell."""
         self._validate_opaque_id(participant_token, "Participant token")
@@ -245,6 +262,7 @@ class AccumulatedPoolScheduler:
         self.real_totals[direction] += 1
         return ScheduledCell(real_cell, False, True, participant_token)
 
+    @_serialized_scheduler
     def available_cover(self, direction):
         """Return accumulated capacity under a 25%-of-total hard ceiling."""
         if direction not in DIRECTIONS:
@@ -252,6 +270,7 @@ class AccumulatedPoolScheduler:
         # C / (R + C) <= 1/4 is equivalent to C <= floor(R / 3).
         return max(0, self.real_totals[direction] // 3 - self.cover_totals[direction])
 
+    @_serialized_scheduler
     def allocate_cover(self, direction, now=None):
         """Spend one credit across every registered token, without exclusions."""
         if direction not in DIRECTIONS:
@@ -317,6 +336,7 @@ class AccumulatedPoolScheduler:
             return None
         return record
 
+    @_serialized_scheduler
     def cover_share(self, direction):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
