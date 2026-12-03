@@ -10,7 +10,10 @@ local metadata and are not serialized into the fixed-size wire cell.
 
 from collections import deque
 from dataclasses import dataclass
+from functools import wraps
+from threading import RLock
 import hashlib
+import math
 import secrets
 import time
 
@@ -68,6 +71,15 @@ class RetirementCohort:
     retired_at: float
 
 
+def _serialized_scheduler(method):
+    """Serialize ordinary scheduler operations within one research instance."""
+    @wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._scheduler_lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
 class AccumulatedPoolScheduler:
     """Allocate a hard-capped, pool-wide cover budget across all registrations.
 
@@ -90,6 +102,7 @@ class AccumulatedPoolScheduler:
         retirement_bytes=None,
         epoch=0,
     ):
+        self._scheduler_lock = RLock()
         self.random_sources = random_sources or {
             direction: secrets.SystemRandom() for direction in DIRECTIONS
         }
@@ -121,13 +134,28 @@ class AccumulatedPoolScheduler:
         if not isinstance(real_cell, bytes) or len(real_cell) != CELL_BYTES:
             raise ValueError("Real cell must already be opaque and fixed-size")
 
+    @staticmethod
+    def _validate_clock(now):
+        """Resolve a finite scheduler clock before changing research state."""
+        now = time.monotonic() if now is None else now
+        try:
+            valid = type(now) in (int, float) and math.isfinite(now)
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError("Invalid scheduler clock")
+        return now
+
+    @_serialized_scheduler
     def enroll_registered_wallet(self, participant_token, now=None):
         """Enroll an opaque token with a rolling minimum two-year deadline."""
         self._validate_opaque_id(participant_token, "Participant token")
+        now = self._validate_clock(now)
         for direction in DIRECTIONS:
             self.participants[direction].setdefault(participant_token, _ParticipantState())
         return self.renew_eligibility(participant_token, now)
 
+    @_serialized_scheduler
     def coverage_limit_seconds(self):
         """Return a two-to-ten-year rolling limit extended by current budget runway."""
         active = sum(
@@ -142,14 +170,13 @@ class AccumulatedPoolScheduler:
             MIN_COVERAGE_LIMIT_SECONDS + extension,
         )
 
+    @_serialized_scheduler
     def renew_eligibility(self, participant_token, now=None):
         """Roll coverage forward; budget may extend but never shorten granted time."""
         self._validate_opaque_id(participant_token, "Participant token")
         if any(participant_token not in self.participants[d] for d in DIRECTIONS):
             raise ValueError("Participant token is not registered for this epoch")
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid eligibility clock")
+        now = self._validate_clock(now)
         if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
             raise ValueError("Retired participant must rotate to a new opaque epoch token")
         coverage_deadline = now + self.coverage_limit_seconds()
@@ -158,11 +185,10 @@ class AccumulatedPoolScheduler:
             state.coverage_deadline = max(state.coverage_deadline, coverage_deadline)
         return self.participants["outbound"][participant_token].coverage_deadline
 
+    @_serialized_scheduler
     def retire_expired(self, now=None):
         """Retire each expired real token with four hidden synthetic identities."""
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid retirement clock")
+        now = self._validate_clock(now)
         cohorts = []
         states = self.participants["outbound"]
         expired = sorted(
@@ -199,18 +225,32 @@ class AccumulatedPoolScheduler:
             cohorts.append(cohort)
         return cohorts
 
-    def _bounded(self, direction, now):
+    def _validate_admission_clock(self, direction, now):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid scheduler clock")
+        now = self._validate_clock(now)
         events = self.events[direction]
-        while events and events[0] <= now - WINDOW_SECONDS:
-            events.popleft()
-        if len(events) >= MAX_CELLS_PER_DIRECTION_WINDOW:
-            raise OverflowError("PELAVIUM direction budget exhausted")
-        events.append(now)
+        if events and now < events[-1]:
+            raise ValueError("Scheduler admission clock moved backwards")
+        return now
 
+    def _bounded(self, direction, now, *, reserve=True):
+        now = self._validate_admission_clock(direction, now)
+        events = self.events[direction]
+        # Keep admission checks read-only until a cell has passed validation.
+        expired = 0
+        for timestamp in events:
+            if timestamp > now - WINDOW_SECONDS:
+                break
+            expired += 1
+        if len(events) - expired >= MAX_CELLS_PER_DIRECTION_WINDOW:
+            raise OverflowError("PELAVIUM direction budget exhausted")
+        if reserve:
+            for _ in range(expired):
+                events.popleft()
+            events.append(now)
+
+    @_serialized_scheduler
     def emit_real(self, direction, participant_token, real_cell, now=None):
         """Account for and emit one genuine fixed-size pool cell."""
         self._validate_opaque_id(participant_token, "Participant token")
@@ -218,13 +258,18 @@ class AccumulatedPoolScheduler:
         state = self.participants.get(direction, {}).get(participant_token)
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
-        now = time.monotonic() if now is None else now
-        self.renew_eligibility(participant_token, now)
+        now = self._validate_clock(now)
+        # Reject retired tokens before reserving capacity. Only successfully
+        # admitted cells may renew coverage; a full window must not extend it.
+        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
+            raise ValueError("Retired participant must rotate to a new opaque epoch token")
         self._bounded(direction, now)
+        self.renew_eligibility(participant_token, now)
         state.real_cells += 1
         self.real_totals[direction] += 1
         return ScheduledCell(real_cell, False, True, participant_token)
 
+    @_serialized_scheduler
     def available_cover(self, direction):
         """Return accumulated capacity under a 25%-of-total hard ceiling."""
         if direction not in DIRECTIONS:
@@ -232,13 +277,12 @@ class AccumulatedPoolScheduler:
         # C / (R + C) <= 1/4 is equivalent to C <= floor(R / 3).
         return max(0, self.real_totals[direction] // 3 - self.cover_totals[direction])
 
+    @_serialized_scheduler
     def allocate_cover(self, direction, now=None):
         """Spend one credit across every registered token, without exclusions."""
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
-        now = time.monotonic() if now is None else now
-        if not isinstance(now, (int, float)):
-            raise ValueError("Invalid scheduler clock")
+        now = self._validate_admission_clock(direction, now)
         self.retire_expired(now)
         states = self.participants[direction]
         if not states:
@@ -266,8 +310,8 @@ class AccumulatedPoolScheduler:
                 for token, state in eligible_states.items()
                 if state.observed_cells == lowest
             )
+        self._bounded(direction, now, reserve=False)
         chosen = self.random_sources[direction].choice(candidates)
-        self._bounded(direction, now)
         wire = self.random_bytes(CELL_BYTES)
         authorization = self.authorization_bytes(OPAQUE_ID_BYTES)
         if not isinstance(wire, bytes) or len(wire) != CELL_BYTES:
@@ -275,6 +319,7 @@ class AccumulatedPoolScheduler:
         self._validate_opaque_id(authorization, "Cover authorization")
         if authorization in self._reward_authorizations[direction]:
             raise ValueError("Cover authorization generator repeated a value")
+        self._bounded(direction, now)
         states[chosen].cover_cells += 1
         self.cover_totals[direction] += 1
         self._reward_authorizations[direction][authorization] = _CoverAuthorization(
@@ -298,6 +343,7 @@ class AccumulatedPoolScheduler:
             return None
         return record
 
+    @_serialized_scheduler
     def cover_share(self, direction):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
