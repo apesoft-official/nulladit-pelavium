@@ -219,8 +219,12 @@ class AccumulatedPoolScheduler:
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
         now = time.monotonic() if now is None else now
-        self.renew_eligibility(participant_token, now)
+        # Reject retired tokens before reserving capacity. Only successfully
+        # admitted cells may renew coverage; a full window must not extend it.
+        if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
+            raise ValueError("Retired participant must rotate to a new opaque epoch token")
         self._bounded(direction, now)
+        self.renew_eligibility(participant_token, now)
         state.real_cells += 1
         self.real_totals[direction] += 1
         return ScheduledCell(real_cell, False, True, participant_token)
