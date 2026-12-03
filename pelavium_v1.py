@@ -255,10 +255,10 @@ class AccumulatedPoolScheduler:
         """Account for and emit one genuine fixed-size pool cell."""
         self._validate_opaque_id(participant_token, "Participant token")
         self._validate_cell(real_cell)
-        state = self.participants.get(direction, {}).get(participant_token)
+        now = self._validate_admission_clock(direction, now)
+        state = self.participants[direction].get(participant_token)
         if state is None:
             raise ValueError("Participant token is not registered for this epoch")
-        now = self._validate_clock(now)
         # Reject retired tokens before reserving capacity. Only successfully
         # admitted cells may renew coverage; a full window must not extend it.
         if any(self.participants[d][participant_token].retired for d in DIRECTIONS):
