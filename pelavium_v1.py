@@ -225,10 +225,17 @@ class AccumulatedPoolScheduler:
             cohorts.append(cohort)
         return cohorts
 
-    def _bounded(self, direction, now, *, reserve=True):
+    def _validate_admission_clock(self, direction, now):
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
         now = self._validate_clock(now)
+        events = self.events[direction]
+        if events and now < events[-1]:
+            raise ValueError("Scheduler admission clock moved backwards")
+        return now
+
+    def _bounded(self, direction, now, *, reserve=True):
+        now = self._validate_admission_clock(direction, now)
         events = self.events[direction]
         # Keep admission checks read-only until a cell has passed validation.
         expired = 0
@@ -275,7 +282,7 @@ class AccumulatedPoolScheduler:
         """Spend one credit across every registered token, without exclusions."""
         if direction not in DIRECTIONS:
             raise ValueError("Unknown pool direction")
-        now = self._validate_clock(now)
+        now = self._validate_admission_clock(direction, now)
         self.retire_expired(now)
         states = self.participants[direction]
         if not states:
