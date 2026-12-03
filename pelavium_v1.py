@@ -225,6 +225,9 @@ class AccumulatedPoolScheduler:
         now = self._validate_clock(now)
         pending = []
         batch_decoys = set()
+        # Reuse the existing in-memory research records; no new retention.
+        recorded_members = {member for members in self._retirement_members.values()
+                            for member in members}
         states = self.participants["outbound"]
         expired = sorted(
             token
@@ -236,7 +239,7 @@ class AccumulatedPoolScheduler:
             for _ in range(RETIREMENT_DECOY_IDENTITIES):
                 decoy = self.retirement_bytes(OPAQUE_ID_BYTES)
                 self._validate_opaque_id(decoy, "Retirement decoy")
-                if decoy in states or decoy in batch_decoys:
+                if decoy in states or decoy in batch_decoys or decoy in recorded_members:
                     raise ValueError("Retirement decoy generator repeated an identity")
                 batch_decoys.add(decoy)
                 decoys.append(decoy)
