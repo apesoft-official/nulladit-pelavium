@@ -177,6 +177,10 @@ class AccumulatedPoolScheduler:
         now = self._validate_clock(now)
         if any(participant_token in self.participants[d] for d in DIRECTIONS):
             return self.renew_eligibility(participant_token, now)
+        # A new registration must not reuse a historical cohort member.
+        # Reuse only existing in-memory records; no new retention or indexing.
+        if any(participant_token in members for members in self._retirement_members.values()):
+            raise ValueError("Participant token conflicts with a recorded retirement identity")
         for direction in DIRECTIONS:
             self.participants[direction][participant_token] = _ParticipantState()
         return self._extend_eligibility(participant_token, now)

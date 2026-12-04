@@ -1,0 +1,14 @@
+# Historical enrollment integrity — 3 December 2026
+
+**RESEARCH ONLY — NOT DEPLOYED.** [NODSEL](https://github.com/apesoft-official/nulladit-deployed-open-source-encryption-logic) is reserved for verified deployed source.
+
+Base revision: `e33acfa563bec8ebfe5d68310db355a10cb31901`. The previous correction rejected historical cohort members when generating a new decoy, but fresh participant enrollment did not reject a historical decoy. This original NULLADIT correction adds the converse membership check under the existing scheduler lock, before writing either directional participant state. Existing participant renewal is unchanged. No new retention fields, cryptography, dependencies, reward behavior or cover allocation changes. Lookup uses existing five-member tuples and short-circuits on the first match [1]. New enrollment costs O(number of recorded members) comparisons and O(1) additional working storage; not benchmarked. No durable migration, cross-epoch uniqueness or previously inconsistent in-memory state repair is established.
+
+## Verification
+The new regression covers all four historical decoys, unchanged state on rejection, retired-real-token rejection, fresh-token renewal and 25% cover accounting in both directions with rewards disabled. A local isolated enrollment-method excerpt with stubbed validation and renewal passed five membership-guard scenarios. It was not an execution of the repository tests and does not validate the full scheduler. Hosted CI runs 47231363459 (prior expiry documentation) and 47231629446 (retirement candidate documentation) both failed with no steps returned; log requests returned 404 BlobNotFound. This suggests a startup or log availability issue but is not proof of the cause. The complete suite is pending; no release authorization.
+
+## Privacy and legal boundary
+Reviewed AGENTS.md, CONSTITUTION.md and docs/legal/weekly-2026-11-29.md. Tests use synthetic opaque values, no production observations, identifiers, message contents, monitoring or additional storage. Existing research retirement records are used only for integrity. Counsel must assess actual operator custody, linkability, retention/deletion and lawful disclosure obligations before any persistent production implementation. This note is not legal advice or approval.
+
+## References
+[1] Python Software Foundation. *Built-in Functions* (any) and *Built-in Types* (membership comparisons), Python 3.12 documentation (3.12 series first released 2023; living online reference, consulted 3 December 2026), https://docs.python.org/3.12/library/functions.html#any and https://docs.python.org/3.12/library/stdtypes.html#comparisons. These sources establish language semantics only. The invariant, implementation and fixtures are original NULLADIT research; no third-party code copied or endorsement implied.
