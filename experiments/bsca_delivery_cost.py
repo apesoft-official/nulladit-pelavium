@@ -33,3 +33,33 @@ class DeliveryCost:
         if self.delivered_messages == 0:
             return None
         return Fraction(self.counts.overhead_bytes(), self.delivered_messages)
+
+
+def reconcile_cover_checkpoints(checkpoints):
+    """Validate synthetic cumulative counters from a single epoch's origin.
+
+    Each checkpoint must keep the 25% ceiling independently per direction.
+    Unspent credits carry between checkpoints. This cannot verify the ordering
+    of events between checkpoints, or prove that any transmission occurred.
+    The two returned integers are unused submission and discovery credits.
+    """
+    previous = (0, 0, 0, 0)
+    sizes = None
+    for counts in checkpoints:
+        if not isinstance(counts, Counts):
+            raise ValueError("expected cumulative aggregate Counts")
+        current = (counts.genuine_submissions, counts.synthetic_submissions,
+                   counts.genuine_discoveries, counts.synthetic_discoveries)
+        frame_sizes = (counts.submission_bytes, counts.discovery_bytes)
+        if any(size <= 0 for size in frame_sizes):
+            raise ValueError("frame sizes must be positive")
+        if sizes is not None and sizes != frame_sizes:
+            raise ValueError("frame sizes changed within the synthetic epoch")
+        if any(new < old for new, old in zip(current, previous)):
+            raise ValueError("cumulative counters moved backwards")
+        if current[1] > current[0] // 3 or current[3] > current[2] // 3:
+            raise ValueError("directional cover budget exceeded")
+        previous, sizes = current, frame_sizes
+    if sizes is None:
+        raise ValueError("at least one checkpoint is required")
+    return previous[0] // 3 - previous[1], previous[2] // 3 - previous[3]
