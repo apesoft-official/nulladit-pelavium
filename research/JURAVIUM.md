@@ -14,7 +14,11 @@ Compare the candidate against the current authorized baseline under explicit thr
 
 ## Proof-of-Service and adoption
 
-The proposal should quantify bandwidth, storage, availability and cover traffic, so the panels can weigh what node operators are willing to provide and token holders are willing to support under the current Proof-of-Service model. Synthetic cover does not itself establish service to a genuine human message. Any change to reward eligibility requires its own applicable approval. The outcome when a stronger plaintext guarantee comes with more observable traffic remains open for constitutional review.
+**No network, no security.** A cover-traffic requirement that would drive operators away must yield to a viable cover budget. The proposed response is to pool end-to-end-encrypted data across a larger group of transfers and emit shared Cryptothermal Radiation at a rate set for the larger pool. Pooling shares a cover schedule across more traffic while each seal keeps its own Cryptothermal Singularity. Message plaintext remains the priority and end-to-end protection stays in force.
+
+The authorized Apesoft deployer brings the measurements to the panels through the applicable governance process. Compare cover bytes per genuine message, delivery delay, storage, availability and relationship visibility across pool sizes and traffic levels. The panels weigh what node operators are willing to provide and what token holders are willing to support under the current Proof-of-Service model. Adjust the pooling and cover budget to a level voters support and operators can sustain. Any remaining relationship visibility must be reported. Bandwidth savings and privacy improvements are hypotheses for testing.
+
+Synthetic cover does not itself establish service to a genuine human message. Any change to reward eligibility requires its own applicable approval.
 
 JURAVIUM supplies evidence. A proposal still needs the applicable constitutional process, independent review and separate release approval. The Otters’ Passage remains a research proposal.
 
