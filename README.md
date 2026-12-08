@@ -10,6 +10,10 @@ Encryption protects message contents, but communication patterns can reveal rela
 
 [Snowblindness](SNOWBLINDNESS.md) is a PELAVIUM research concept for mixing real encrypted messages with node- and wallet-generated decoy envelopes to reduce traffic-analysis confidence about human communication patterns. The envelope pool is deferred and not deployed; the concept is not an anonymity guarantee or a post-quantum deployment claim. The [PELAVIUM v1 shielded-pool model](PELAVIUM-V1-SHIELDED-POOL.md) now accumulates a pool-wide 25%-of-total cover budget, includes every covered account through opaque epoch tokens, assigns cover toward the least-observed accounts, and caps node rewards to authorized synthetic retrieval receipts. Coverage has a non-shrinking two-year minimum rolling period with budget-based extension. When an abandoned token finally expires, its private retirement commitment covers one real token and four synthetic identities; those retirement identities create no rewarded traffic. It is not integrated with a live client, gateway, node, NODSEL, reward contract or production release.
 
+## NULLADIT Quanographics
+
+[NULLADIT Quanographics (Quanographic research)](research/QUANOGRAPHICS.md) is Apesoft Canada's quantum-inspired research programme into endpoint-private observations, shared randomness and the limits of a recorder's knowledge. It uses classical mathematical models and ordinary hardware; quantum or information-theoretic security and production deployment are not established. The [Vorticavium Contact Seal](research/VORTICAVIUM-CONTACT-SEAL.md) describes a separate research hypothesis. Official project: [NULLADIT](https://nulladit.org/).
+
 ## Research programme
 - Hybrid elliptic-curve and lattice-based cryptography; explicit classical and quantum threat models.
 - Encrypted relationship envelopes and recipient retrieval privacy.
