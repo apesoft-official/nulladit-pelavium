@@ -12,7 +12,7 @@ Encryption protects message contents, but communication patterns can reveal rela
 
 ## NULLADIT Quanographics
 
-[NULLADIT Quanographics (Quanographic research)](research/QUANOGRAPHICS.md) is Apesoft Canada's quantum-inspired research programme into endpoint-private observations, shared randomness and the limits of a recorder's knowledge. It uses classical mathematical models and ordinary hardware; quantum or information-theoretic security and production deployment are not established. The [Vorticavium Contact Seal](research/VORTICAVIUM-CONTACT-SEAL.md) describes a separate research hypothesis. Official project: [NULLADIT](https://nulladit.org/).
+[NULLADIT Quanographics (Quanographic research)](research/QUANOGRAPHICS.md) is Apesoft Canada's quantum-inspired research programme into endpoint-private observations, shared randomness and the limits of a recorder's knowledge. It uses classical mathematical models and ordinary hardware; quantum or information-theoretic security and production deployment are not established. The [Vorticavium Contact Seal](research/VORTICAVIUM-CONTACT-SEAL.md) describes a separate research hypothesis. Official project: [NULLADIT](https://nulladit.org/). Public introduction: [Introducing NULLADIT Quanographics by Apesoft Canada](https://medium.com/@apesoftcanada/introducing-nulladit-quanographics-a5b12050a5ef).
 
 ## Research programme
 - Hybrid elliptic-curve and lattice-based cryptography; explicit classical and quantum threat models.
