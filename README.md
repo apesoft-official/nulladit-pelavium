@@ -4,6 +4,9 @@
 
 **RESEARCH ONLY — NOT DEPLOYED.** For the designated production encryption reference, see [NODSEL](https://github.com/apesoft-official/nulladit-deployed-open-source-encryption-logic).
 
+> [!WARNING]
+> **[nulladit.org](https://nulladit.org/) is the only domain Apesoft Canada will ever use to offer NULLADIT, including enterprise access.** Treat any other domain claiming to offer NULLADIT on our behalf as malicious. See our [official domain notice and guidance on impersonation](https://github.com/apesoft-official/nulladit-opensource-messenger-client/blob/main/README.md#official-nulladit-domain).
+
 Encryption protects message contents, but communication patterns can reveal relationships. PELAVIUM investigates whether encrypted relationship envelopes, pooled traffic and synthetic cover traffic can reduce the information available to observers. Its conceptual inspiration includes cryptocurrency privacy pools and the phenomenon of snow blindness: meaningful signals become harder to distinguish amid abundant unrelated activity. This is a metaphor, not a security proof.
 
 ## Snowblindness: pooled envelopes and cover traffic
