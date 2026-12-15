@@ -52,7 +52,7 @@ The intended question is whether this makes the amount less useful to an observe
 
 ## Encryption and envelope consistency
 
-The research direction is hybrid elliptic-curve and lattice-based cryptography. A future implementation would need to select exact algorithms, parameters, key lifecycle, authentication, padding, versioning, and migration behavior before making a post-quantum security claim.
+The proposed Snowblindness envelope pool still requires its own choices of algorithms, parameters, key lifecycle, authentication, padding, versioning and migration behavior. For the separate Aurora Passage gateway profile and the standard public browser client, see [NULLADIT encryption](https://nulladit.org/encryption/).
 
 Hybrid encryption and cover traffic solve different problems:
 
