@@ -17,6 +17,8 @@ Encryption protects message contents, but communication patterns can reveal rela
 
 [N3GPTC](research/N3GPTC/README.md) describes an experimental paired-pulse, rotating-team standard with alternating traversal directions. Its [open-source membership verifier](research/N3GPTC/verify_membership.py) checks the finite-set result for disjoint teams; it does not establish operational anonymity, post-quantum security or deployment readiness. The public research specification records the reported synthetic study and its limitations.
 
+See the [3Gold requirements for encrypted messaging](N3GPTC.md) and the [second calculation of the published results](research/N3GPTC/verify_continuity.py). The calculation checks overlapping batches using just the number of visible operators in the previous triple.
+
 ## NULLADIT Quanographics
 
 [NULLADIT Quanographics (Quanographic research)](research/QUANOGRAPHICS.md) is Apesoft Canada's quantum-inspired research programme into endpoint-private observations, shared randomness and the limits of a recorder's knowledge. It uses classical mathematical models and ordinary hardware; quantum or information-theoretic security and production deployment are not established. The [Vorticavium Contact Seal](research/VORTICAVIUM-CONTACT-SEAL.md) describes a separate research hypothesis. Official project: [NULLADIT](https://nulladit.org/). Public introduction: [Introducing NULLADIT Quanographics by Apesoft Canada](https://medium.com/@apesoftcanada/introducing-nulladit-quanographics-a5b12050a5ef).
