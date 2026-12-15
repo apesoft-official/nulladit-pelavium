@@ -4,6 +4,12 @@
 
 **RESEARCH ONLY — NOT DEPLOYED.** N3GPTC is a candidate for the experimental PELAVIUM shielded-pool programme, not a production networking profile. See [NODSEL](https://github.com/apesoft-official/nulladit-deployed-open-source-encryption-logic) for the separate deployed-encryption transparency project. No production changes, reward activation or governance authorization are implied by this publication.
 
+## Scientific studies
+
+[Study 01 · When does a second pulse protect a communication relationship?](01/PAPER.md) · [PDF](01/N3GPTC-Study-01.pdf) · [Data and reproduction](01/README.md)
+
+In an eight-origin synthetic model with hidden mixing and a final-only observer, a disjoint pair reduced expected leakage from 0.653 to 0.090 bits per target. The gain disappeared when the intermediate order was visible. In a separate persistent-target model, repeated batches reversed the comparison with a fixed team. Direction reversal alone gave no mean improvement under either tested mixing law. This working paper awaits external replication and review.
+
 ## Objective
 
 Reduce information about communication relationships by considering encrypted pooled traffic at the level of a logical circle, rather than treating a particular visible carrier as the origin of a human message. The central source is a conceptual aggregation point, not a requirement for a centralized physical server. Rim positions represent candidate carrier or operator roles, not geographical locations. A carrier may return traffic to itself, and an account may send to itself; neither case is excluded.
