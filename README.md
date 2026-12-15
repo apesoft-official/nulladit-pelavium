@@ -9,6 +9,10 @@
 > [!WARNING]
 > **[nulladit.org](https://nulladit.org/) is the only domain Apesoft Canada will ever use to offer NULLADIT, including enterprise access.** Treat any other domain claiming to offer NULLADIT on our behalf as malicious. See our [official domain notice and guidance on impersonation](https://github.com/apesoft-official/nulladit-opensource-messenger-client/blob/main/README.md#official-nulladit-domain).
 
+## Message encryption and traffic privacy
+
+Apesoft Canada’s [SFO3 production gateway](https://node.nulladit.org/ratchet/v3/config) reported Aurora Passage with X25519 and ML-KEM-768 on December 15, 2026. The standard public browser client uses Classical v1. See [NULLADIT encryption and message labels](https://nulladit.org/encryption/) for what a gateway report can establish. The research status on this page applies to PELAVIUM and its traffic privacy experiments.
+
 Encryption protects message contents, but communication patterns can reveal relationships. PELAVIUM investigates whether encrypted relationship envelopes, pooled traffic and synthetic cover traffic can reduce the information available to observers. Its conceptual inspiration includes cryptocurrency privacy pools and the phenomenon of snow blindness: meaningful signals become harder to distinguish amid abundant unrelated activity. This is a metaphor, not a security proof.
 
 ## Snowblindness: pooled envelopes and cover traffic
@@ -88,7 +92,7 @@ The [Node Service Exchange Lawful Canadian Barter Attestation (NSELCBA)](researc
 
 See [the consolidated deployment and whitepaper bulletin](WHITEPAPER-DEPLOYMENT-UPDATE-2026-11-28.md) for the receipt and evidence limitations. Do not redeploy the existing contract. No mining or production activation is implied.
 
-## Hybrid messaging integration status (November 29, 2026)
+## Historical hybrid messaging test (November 29, 2026)
 
 A separate isolated NULLADIT hybrid messaging fixture passed. It did not test the PELAVIUM traffic pool, which remains deferred and research-only. See the [integration update](HYBRID-MESSAGING-INTEGRATION-UPDATE-2026-11-29.md).
 
