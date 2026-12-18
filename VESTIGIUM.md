@@ -6,6 +6,14 @@ Apesoft Canada · NULLADIT · PELAVIUM
 **Pronunciation:** ves-TIJ-ee-um  
 **Meaning:** Latin *vestigium* — a footprint, trace, or evidence left behind.
 
+## Notice on traffic pool access
+
+**Do not attempt to enumerate, count or monitor other people's traffic in NULLADIT pools.** The proposed policy grants no pool-wide visibility to unregistered visitors or ordinary account holders. A node assignment covers only the work authorized for that node.
+
+VESTIGIUM studies how to verify a signed request that exceeds its scope while keeping conversations private. A signature alone does not identify a person or establish intent. Passive observation produces no signed request for this model to examine.
+
+[Read the December 17 study and run the synthetic tests](research/vestigium/2026-12-17/README.md). **RESEARCH ONLY — NOT DEPLOYED.** These experiments do not establish live monitoring or enforcement. See [NODSEL](https://github.com/apesoft-official/nulladit-deployed-open-source-encryption-logic) for the deployed-source reference.
+
 ## Constitutional purpose
 
 **Responsibility follows conduct, not association.** No participant inherits responsibility merely because a message passed through independently operated infrastructure. Accountability must distinguish proven misconduct from suspicion, technical failure, ordinary network activity, and innocent participation.
